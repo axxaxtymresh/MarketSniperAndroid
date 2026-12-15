@@ -213,32 +213,19 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(15), dp(10), dp(15), dp(10))
         background = shape(SURFACE, LINE, 19)
-        addView(styledButton("ОТКРЫТЬ НАСТРОЙКИ АВТОНАЖАТИЙ", false).apply {
+        addView(styledButton("ВКЛЮЧИТЬ СЛУЖБУ РАСПОЗНАВАНИЯ ЭЛЕМЕНТОВ", false).apply {
             setOnClickListener { openAccessibilitySettings() }
         }, params(top = dp(5), bottom = dp(5)))
+        addView(text("После включения служба сама проверяет, какие поля и кнопки Standoff 2 доступны Android. Ручные координаты больше не нужны. Если рынок нарисован как игровая графика и не отдаёт элементы системе, панель сообщит об этом.", 11f, MUTED).apply {
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }, params(bottom = dp(8)))
         addView(styledButton("ОСТАНОВИТЬ OCR И ПАНЕЛЬ", false).apply {
             setOnClickListener {
                 stopService(Intent(this@MainActivity, ScreenCaptureOcrService::class.java))
                 captureStatus.text = "●  ЗАХВАТ ЭКРАНА ОСТАНОВЛЕН"
                 Toast.makeText(this@MainActivity, "Сканирование остановлено", Toast.LENGTH_SHORT).show()
             }
-        }, params(top = dp(5), bottom = dp(10)))
-
-        addView(text("КАЛИБРОВКА РЫНКА", 11f, RED, true), params(bottom = dp(4)))
-        addView(text("Сначала открой рынок Standoff 2 и оставь нужную кнопку видимой. Нажми «ОТМЕТИТЬ», сразу вернись в игру. Через 4 секунды появится затемнение: коснись центра нужного элемента. Игра это касание НЕ получит — оно только запишет точку.", 10f, MUTED).apply {
-            setLineSpacing(dp(2).toFloat(), 1f)
-        }, params(bottom = dp(7)))
-
-        addCalibrationPoint("Поле ввода цены", "price_field")
-        addCalibrationPoint("Кнопка выставления заявки", "place_bid")
-        addCalibrationPoint("Кнопка отмены заявки", "cancel_bid")
-
-        addView(styledButton("3 · ПРОВЕРИТЬ, ЧТО ВСЕ 3 ТОЧКИ СОХРАНЕНЫ", true).apply {
-            setOnClickListener { saveCalibration() }
-        }, params(top = dp(8), bottom = dp(5)))
-        addView(text("Пока это только калибровка и тест точек. Покупка и отмена автоматически не запускаются.", 10f, MUTED).apply {
-            setLineSpacing(dp(2).toFloat(), 1f)
-        }, params(bottom = dp(4)))
+        }, params(top = dp(5), bottom = dp(5)))
     }
 
     private fun LinearLayout.addCalibrationPoint(label: String, key: String) {
