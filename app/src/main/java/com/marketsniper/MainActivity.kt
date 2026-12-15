@@ -64,6 +64,7 @@ class MainActivity : Activity() {
         })
 
         content.addView(heroCard(), params(bottom = 18))
+        content.addView(quickStats(), params(bottom = 18))
         content.addView(sectionHeading("ПАНЕЛЬ УПРАВЛЕНИЯ", "01 / CONTROL"), params(bottom = 10))
         content.addView(statusCard(), params(bottom = 10))
         content.addView(actionCard(), params(bottom = 22))
@@ -80,6 +81,7 @@ class MainActivity : Activity() {
         page.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+        page.addView(bottomNavigation())
         setContentView(page)
     }
 
@@ -119,19 +121,28 @@ class MainActivity : Activity() {
             intArrayOf(Color.rgb(78, 13, 34), Color.rgb(35, 12, 21)),
             RED, 18
         )
-        addView(eyebrow("AUTOMATIC MARKET ASSISTANT"))
-        addView(text("Охоться за лучшей ценой.", 21f, PALE, true).apply {
-            setPadding(0, 9, 0, 6)
+        addView(eyebrow("✦  AUTOMATIC MARKET ASSISTANT"))
+        addView(text("MARKET\nSNIPER", 30f, PALE, true).apply {
+            letterSpacing = 0.06f
+            setPadding(0, 8, 0, 3)
         })
-        addView(text("Считывание экрана и плавающая панель поверх игры — в одном окне.", 13f, Color.rgb(232, 190, 201)).apply {
+        addView(text("Охота за лучшей заявкой начинается здесь.", 13f, Color.rgb(245, 194, 207)).apply {
             setLineSpacing(3f, 1f)
         })
-        addView(styledButton("ЗАПУСТИТЬ СКАНИРОВАНИЕ  →", true).apply {
-            setOnClickListener { beginCaptureSetup() }
-        }, params(top = 18))
-        addView(text("OCR • FLOATING WINDOW • PRICE TOOLS", 9f, Color.rgb(235, 150, 171)).apply {
+        addView(text("╱╲   ✦   ╱╲", 26f, Color.rgb(255, 116, 148), true).apply {
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 0)
+            setPadding(0, 8, 0, 5)
+        })
+        addView(text("PRECISION  •  SPEED  •  CONTROL", 9f, Color.rgb(255, 169, 188), true).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = 0.12f
+        })
+        addView(styledButton("▶   ЗАПУСТИТЬ СКАНИРОВАНИЕ", true).apply {
+            setOnClickListener { beginCaptureSetup() }
+        }, params(top = 16))
+        addView(text("STANDOFF 2  /  MARKET ASSISTANT", 9f, Color.rgb(235, 150, 171)).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, 10, 0, 0)
         })
     }
 
@@ -196,6 +207,52 @@ class MainActivity : Activity() {
         addView(text("Автоматический перебив заявок пока не подключён: сначала нужны калибровка областей OCR и проверка координат на устройстве.", 11f, MUTED).apply {
             setLineSpacing(3f, 1f)
         })
+    }
+
+
+    private fun quickStats(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        val items = listOf(
+            "◉" to "OCR\nСКАНЕР",
+            "⌖" to "АВТО\nНАЖАТИЯ",
+            "₽" to "ЦЕНА\nЗАЯВКИ"
+        )
+        items.forEachIndexed { index, item ->
+            val tile = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(8, 13, 8, 13)
+                background = shape(CARD, LINE, 13)
+                addView(text(item.first, 21f, RED, true))
+                addView(text(item.second, 9f, PALE, true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, 5, 0, 0)
+                })
+            }
+            addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (index > 0) leftMargin = 8
+            })
+        }
+    }
+
+    private fun bottomNavigation(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(8, 9, 8, 9)
+        background = shape(SURFACE, LINE, 0)
+        val tabs = listOf("⌂" to "ГЛАВНАЯ", "◎" to "СКАНЕР", "⌖" to "АВТО", "⚙" to "НАСТРОЙКИ")
+        tabs.forEachIndexed { index, tab ->
+            val item = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(text(tab.first, 19f, if (index == 0) RED else MUTED, true))
+                addView(text(tab.second, 8f, if (index == 0) PALE else MUTED, true).apply {
+                    setPadding(0, 3, 0, 0)
+                })
+            }
+            addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
     }
 
     private fun sectionHeading(title: String, index: String) = LinearLayout(this).apply {
