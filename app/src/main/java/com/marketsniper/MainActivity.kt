@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         }, params(bottom = dp(4)))
     }
 
-    private fun addCalibrationPoint(label: String, key: String) {
+    private fun LinearLayout.addCalibrationPoint(label: String, key: String) {
         val prefs = getSharedPreferences("market_calibration", Context.MODE_PRIVATE)
         val pair = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -458,30 +458,6 @@ class MainActivity : Activity() {
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(0, top, 0, bottom)
         }
-
-    private fun sendTestTap() {
-        val x = tapXInput.text.toString().toFloatOrNull()
-        val y = tapYInput.text.toString().toFloatOrNull()
-        val width = resources.displayMetrics.widthPixels
-        val height = resources.displayMetrics.heightPixels
-        if (x == null || y == null || x < 0f || y < 0f || x >= width || y >= height) {
-            Toast.makeText(this, "Укажи X и Y в пределах экрана", Toast.LENGTH_LONG).show()
-            return
-        }
-        val component = android.content.ComponentName(this, MarketSniperAccessibilityService::class.java).flattenToString()
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        if (!enabled.split(':').any { it.equals(component, ignoreCase = true) }) {
-            Toast.makeText(this, "Сначала включи Market Sniper в специальных возможностях", Toast.LENGTH_LONG).show()
-            openAccessibilitySettings()
-            return
-        }
-        sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_TAP).setPackage(packageName).apply {
-            putExtra(MarketSniperAccessibilityService.EXTRA_X, x)
-            putExtra(MarketSniperAccessibilityService.EXTRA_Y, y)
-            putExtra(MarketSniperAccessibilityService.EXTRA_DURATION, 70L)
-        })
-        captureStatus.text = "●  ТЕСТОВОЕ КАСАНИЕ ОТПРАВЛЕНО"
-    }
 
     private fun openAccessibilitySettings() {
         try {
