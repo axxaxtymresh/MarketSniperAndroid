@@ -402,12 +402,38 @@ class ScreenCaptureOcrService : Service() {
         }
     }
 
+    private fun prepareOcrBitmap(source: Bitmap): Bitmap {
+        val width = (source.width * 1.25f).toInt().coerceAtLeast(source.width)
+        val height = (source.height * 1.25f).toInt().coerceAtLeast(source.height)
+        val scaled = Bitmap.createScaledBitmap(source, width, height, true)
+        if (scaled !== source && !source.isRecycled) source.recycle()
+        val enhanced = Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.ARGB_8888)
+        val contrast = 1.22f
+        val offset = -24f
+        val matrix = android.graphics.ColorMatrix(floatArrayOf(
+            contrast, 0f, 0f, 0f, offset,
+            0f, contrast, 0f, 0f, offset,
+            0f, 0f, contrast, 0f, offset,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            colorFilter = android.graphics.ColorMatrixColorFilter(matrix)
+        }
+        android.graphics.Canvas(enhanced).drawBitmap(scaled, 0f, 0f, paint)
+        if (!scaled.isRecycled) scaled.recycle()
+        return enhanced
+    }
+
     private fun runOcr(bitmap: Bitmap) {
+        var ocrBitmap: Bitmap? = null
         try {
-            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+            ocrBitmap = prepareOcrBitmap(bitmap)
+            recognizer.process(InputImage.fromBitmap(ocrBitmap, 0))
                 .addOnSuccessListener { result ->
                     val allText = result.text
-                    val lines = result.textBlocks.flatMap { it.lines }.map { it.text }
+                    val lines = result.textBlocks.flatMap { it.lines }
+                        .sortedWith(compareBy({ it.boundingBox?.top ?: Int.MAX_VALUE }, { it.boundingBox?.left ?: Int.MAX_VALUE }))
+                        .map { it.text }
                     val observations = MarketSniperOcrParser.parseLines(lines)
                     val buy = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.BUY_REQUEST }
                     val sell = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.SELL_LOT }
@@ -422,15 +448,15 @@ class ScreenCaptureOcrService : Service() {
                     val message = when {
                         candidate != null -> buildString {
                             append("ВОЗМОЖНОЕ ОКНО ПЕРЕХВАТА")
-                            append("\\nЗапрос: ${MarketSniperEngine.formatPrice(buyCents!!)}")
-                            append("\\nЛот: ${MarketSniperEngine.formatPrice(sellCents!!)}")
-                            append("\\nРасчёт ставки: ${MarketSniperEngine.formatPrice(candidate)}")
-                            append("\\nТолько сигнал — заявка не отправлена")
+                            append("\nЗапрос: ${MarketSniperEngine.formatPrice(buyCents!!)}")
+                            append("\nЛот: ${MarketSniperEngine.formatPrice(sellCents!!)}")
+                            append("\nРасчёт ставки: ${MarketSniperEngine.formatPrice(candidate)}")
+                            append("\nТолько сигнал — заявка не отправлена")
                         }
                         observations.isNotEmpty() -> buildString {
                             append("РАСПОЗНАНО ЦЕН: ${observations.size}")
                             observations.distinctBy { it.cents }.take(6).forEach { item ->
-                                append("\\n")
+                                append("\n")
                                 val tag = when (item.role) {
                                     MarketSniperOcrParser.Role.BUY_REQUEST -> "ЗАПРОС"
                                     MarketSniperOcrParser.Role.SELL_LOT -> "ЛОТ"
@@ -438,9 +464,9 @@ class ScreenCaptureOcrService : Service() {
                                 }
                                 append("$tag  ${MarketSniperEngine.formatPrice(item.cents)}")
                             }
-                            if (buy == null || sell == null) append("\\nНе удалось уверенно определить тип цены")
+                            if (buy == null || sell == null) append("\nНе удалось уверенно определить тип цены")
                         }
-                        allText.isNotBlank() -> "Текст найден, цены не распознаны\\n" + allText.replace("\\n", " ").take(110)
+                        allText.isNotBlank() -> "Текст найден, цены не распознаны\\n" + allText.replace("\n", " ").take(110)
                         else -> "Экран захвачен • текст не найден"
                     }
                     if (signalKey != null && signalKey != lastSignalKey) {
@@ -456,10 +482,11 @@ class ScreenCaptureOcrService : Service() {
                     updateStatus("Ошибка OCR: ${error.localizedMessage ?: "unknown"}")
                 }
                 .addOnCompleteListener {
-                    if (!bitmap.isRecycled) bitmap.recycle()
+                    ocrBitmap?.let { if (!it.isRecycled) it.recycle() }
                     processing.set(false)
                 }
         } catch (error: Exception) {
+            ocrBitmap?.let { if (!it.isRecycled) it.recycle() }
             if (!bitmap.isRecycled) bitmap.recycle()
             processing.set(false)
             updateStatus("Ошибка обработки кадра: ${error.localizedMessage ?: "unknown"}")
