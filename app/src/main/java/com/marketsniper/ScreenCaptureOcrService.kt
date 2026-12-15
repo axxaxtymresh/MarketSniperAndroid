@@ -238,7 +238,7 @@ class ScreenCaptureOcrService : Service() {
         }
         statusBox.addView(panelText("РАСПОЗНАВАНИЕ ЭКРАНА", 8f, Color.rgb(220, 135, 157), true))
         overlayStatus = panelText("Подключение OCR…", 12f, Color.rgb(255, 232, 238), true).apply {
-            maxLines = 3
+            maxLines = 7
             setPadding(0, dp(5), 0, 0)
         }
         statusBox.addView(overlayStatus)
@@ -336,11 +336,27 @@ class ScreenCaptureOcrService : Service() {
             recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener { result ->
                     val allText = result.text
-                    val regex = Regex("(?<![0-9])([0-9]{1,7}[.,][0-9]{2})(?![0-9])")
-                    val prices = regex.findAll(allText).map { it.groupValues[1].replace(',', '.') }.distinct().take(5).toList()
+                    val pricePattern = Regex("(?<![0-9])([0-9]{1,7}[.,][0-9]{2})(?![0-9])")
+                    // Extract values line-by-line so each detected price is shown as a separate item.
+                    val prices = result.textBlocks
+                        .flatMap { block -> block.lines }
+                        .flatMap { line ->
+                            pricePattern.findAll(line.text).map { match ->
+                                match.groupValues[1].replace(',', '.')
+                            }.toList()
+                        }
+                        .distinct()
+                        .take(5)
                     val message = when {
-                        prices.isNotEmpty() -> "Цены: ${prices.joinToString(", ")}"
-                        allText.isNotBlank() -> allText.replace("\\n", " ").take(110)
+                        prices.isNotEmpty() -> buildString {
+                            append("НАЙДЕНО ЦЕН: ${prices.size}")
+                            prices.forEachIndexed { index, price ->
+                                append("\\n")
+                                append(String.format(java.util.Locale.US, "%02d  %s", index + 1, price))
+                            }
+                        }
+                        allText.isNotBlank() -> "Текст найден, цены не распознаны\\n" +
+                            allText.replace("\\n", " ").take(90)
                         else -> "Экран захвачен • текст не найден"
                     }
                     updateStatus(message)
