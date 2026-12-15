@@ -41,8 +41,7 @@ class MainActivity : Activity() {
     private lateinit var fieldPriceInput: EditText
     private lateinit var result: TextView
     private lateinit var captureStatus: TextView
-    private lateinit var tapXInput: EditText
-    private lateinit var tapYInput: EditText
+    private val calibrationInputs = linkedMapOf<String, Pair<EditText, EditText>>()
     private var waitingForOverlayPermission = false
     private var resultReceiverRegistered = false
     private val accessibilityResultReceiver = object : BroadcastReceiver() {
@@ -187,7 +186,7 @@ class MainActivity : Activity() {
 
     private fun actionCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(15), dp(8), dp(15), dp(8))
+        setPadding(dp(15), dp(10), dp(15), dp(10))
         background = shape(SURFACE, LINE, 19)
         addView(styledButton("ОТКРЫТЬ НАСТРОЙКИ АВТОНАЖАТИЙ", false).apply {
             setOnClickListener { openAccessibilitySettings() }
@@ -198,24 +197,99 @@ class MainActivity : Activity() {
                 captureStatus.text = "●  ЗАХВАТ ЭКРАНА ОСТАНОВЛЕН"
                 Toast.makeText(this@MainActivity, "Сканирование остановлено", Toast.LENGTH_SHORT).show()
             }
-        }, params(top = dp(5), bottom = dp(8)))
+        }, params(top = dp(5), bottom = dp(10)))
 
-        addView(text("ТЕСТ ОДНОГО АВТОНАЖАТИЯ", 10f, RED, true), params(top = dp(6), bottom = dp(5)))
-        val coords = LinearLayout(this@MainActivity).apply {
+        addView(text("КАЛИБРОВКА РЫНКА", 11f, RED, true), params(bottom = dp(4)))
+        addView(text("Укажи координаты элементов рынка на своём экране. Каждую точку можно проверить одиночным касанием.", 10f, MUTED).apply {
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }, params(bottom = dp(7)))
+
+        addCalibrationPoint("Поле ввода цены", "price_field")
+        addCalibrationPoint("Кнопка выставления заявки", "place_bid")
+        addCalibrationPoint("Кнопка отмены заявки", "cancel_bid")
+
+        addView(styledButton("СОХРАНИТЬ КООРДИНАТЫ", true).apply {
+            setOnClickListener { saveCalibration() }
+        }, params(top = dp(8), bottom = dp(5)))
+        addView(text("Пока это только калибровка и тест точек. Покупка и отмена автоматически не запускаются.", 10f, MUTED).apply {
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }, params(bottom = dp(4)))
+    }
+
+    private fun addCalibrationPoint(label: String, key: String) {
+        val prefs = getSharedPreferences("market_calibration", Context.MODE_PRIVATE)
+        val pair = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = shape(CARD, LINE, 12)
+        }
+        pair.addView(text(label, 11f, PALE, true), params(bottom = dp(5)))
+        val fields = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        tapXInput = createInput("X")
-        tapYInput = createInput("Y")
-        coords.addView(tapXInput, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
-        coords.addView(tapYInput, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
-        addView(coords, params(bottom = dp(7)))
-        addView(styledButton("ВЫПОЛНИТЬ ОДНО КАСАНИЕ", true).apply {
-            setOnClickListener { sendTestTap() }
-        }, params(bottom = dp(5)))
-        addView(text("Введи координаты X и Y на экране. Это только одиночный тест, не автоматическая покупка.", 10f, MUTED).apply {
-            setLineSpacing(dp(2).toFloat(), 1f)
+        val x = createInput("X").apply {
+            val stored = prefs.getInt("${key}_x", -1)
+            if (stored >= 0) setText(stored.toString())
+        }
+        val y = createInput("Y").apply {
+            val stored = prefs.getInt("${key}_y", -1)
+            if (stored >= 0) setText(stored.toString())
+        }
+        calibrationInputs[key] = x to y
+        fields.addView(x, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
+        fields.addView(y, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
+        pair.addView(fields)
+        pair.addView(styledButton("ПРОВЕРИТЬ ЭТУ ТОЧКУ", false).apply {
+            setOnClickListener {
+                val px = x.text.toString().toFloatOrNull()
+                val py = y.text.toString().toFloatOrNull()
+                if (px == null || py == null) {
+                    Toast.makeText(this@MainActivity, "Введи координаты X и Y", Toast.LENGTH_SHORT).show()
+                } else {
+                    sendCalibratedTap(px, py, label)
+                }
+            }
+        }, params(top = dp(5)))
+        addView(pair, params(bottom = dp(7)))
+    }
+
+    private fun saveCalibration() {
+        val editor = getSharedPreferences("market_calibration", Context.MODE_PRIVATE).edit()
+        for ((key, fields) in calibrationInputs) {
+            val x = fields.first.text.toString().toIntOrNull()
+            val y = fields.second.text.toString().toIntOrNull()
+            if (x == null || y == null || x < 0 || y < 0 ||
+                x >= resources.displayMetrics.widthPixels || y >= resources.displayMetrics.heightPixels) {
+                Toast.makeText(this, "Проверь координаты для всех трёх точек", Toast.LENGTH_LONG).show()
+                return
+            }
+            editor.putInt("${key}_x", x).putInt("${key}_y", y)
+        }
+        editor.apply()
+        Toast.makeText(this, "Координаты калибровки сохранены", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun sendCalibratedTap(x: Float, y: Float, label: String) {
+        val width = resources.displayMetrics.widthPixels
+        val height = resources.displayMetrics.heightPixels
+        if (x < 0f || y < 0f || x >= width || y >= height) {
+            Toast.makeText(this, "Координаты вне экрана", Toast.LENGTH_LONG).show()
+            return
+        }
+        val component = android.content.ComponentName(this, MarketSniperAccessibilityService::class.java).flattenToString()
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        if (!enabled.split(':').any { it.equals(component, ignoreCase = true) }) {
+            Toast.makeText(this, "Сначала включи Market Sniper в специальных возможностях", Toast.LENGTH_LONG).show()
+            openAccessibilitySettings()
+            return
+        }
+        sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_TAP).setPackage(packageName).apply {
+            putExtra(MarketSniperAccessibilityService.EXTRA_X, x)
+            putExtra(MarketSniperAccessibilityService.EXTRA_Y, y)
+            putExtra(MarketSniperAccessibilityService.EXTRA_DURATION, 70L)
         })
+        captureStatus.text = "●  ТЕСТ ТОЧКИ: $label"
     }
 
     private fun calculatorCard(): View = LinearLayout(this).apply {
@@ -249,7 +323,7 @@ class MainActivity : Activity() {
             setLineSpacing(5f, 1f)
             setPadding(0, dp(9), 0, dp(8))
         })
-        addView(text("Автоматический перебив заявок пока не подключён: сначала нужны калибровка областей OCR и проверка координат на устройстве.", 11f, MUTED).apply {
+        addView(text("Координаты поля цены, выставления и отмены можно сохранить и проверить одиночными касаниями. Автоматические сделки пока выключены до подтверждения работы элементов на устройстве.", 11f, MUTED).apply {
             setLineSpacing(3f, 1f)
         })
     }
