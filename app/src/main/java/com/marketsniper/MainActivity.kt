@@ -9,23 +9,29 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_SCREEN_CAPTURE = 4101
-        private val BG = Color.rgb(18, 5, 10)
-        private val PANEL = Color.rgb(39, 10, 20)
-        private val BURGUNDY = Color.rgb(112, 12, 39)
-        private val RED = Color.rgb(226, 31, 65)
-        private val PALE = Color.rgb(255, 224, 230)
-        private val MUTED = Color.rgb(190, 145, 157)
+        private val BG = Color.rgb(13, 7, 10)
+        private val SURFACE = Color.rgb(29, 13, 19)
+        private val CARD = Color.rgb(39, 16, 25)
+        private val BURGUNDY = Color.rgb(105, 13, 39)
+        private val RED = Color.rgb(224, 35, 75)
+        private val PALE = Color.rgb(255, 235, 239)
+        private val MUTED = Color.rgb(177, 139, 151)
+        private val LINE = Color.rgb(91, 43, 58)
     }
 
     private lateinit var currentPriceInput: EditText
@@ -37,116 +43,206 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val layout = LinearLayout(this).apply {
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 38, 28, 28)
             setBackgroundColor(BG)
         }
+        page.addView(topBar())
 
-        val title = TextView(this).apply {
-            text = "MARKET SNIPER"
-            textSize = 27f
-            letterSpacing = 0.12f
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 20, 20, 32)
+        }
+
+        content.addView(eyebrow("MARKETPLACE AUTOMATION"))
+        content.addView(text("MARKET\nSNIPER", 34f, PALE, true).apply {
+            letterSpacing = 0.025f
+            setPadding(0, 5, 0, 4)
+        })
+        content.addView(text("Точность. Скорость. Контроль рынка.", 14f, MUTED).apply {
+            setPadding(0, 0, 0, 20)
+        })
+
+        content.addView(heroCard(), params(bottom = 18))
+        content.addView(sectionHeading("ПАНЕЛЬ УПРАВЛЕНИЯ", "01 / CONTROL"), params(bottom = 10))
+        content.addView(statusCard(), params(bottom = 10))
+        content.addView(actionCard(), params(bottom = 22))
+        content.addView(sectionHeading("КАЛЬКУЛЯТОР ЗАЯВКИ", "02 / PRICE ENGINE"), params(bottom = 10))
+        content.addView(calculatorCard(), params(bottom = 20))
+        content.addView(sectionHeading("ИНФОРМАЦИЯ", "03 / SYSTEM"), params(bottom = 10))
+        content.addView(infoCard())
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(content)
+        }
+        page.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        setContentView(page)
+    }
+
+    private fun topBar(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(20, 15, 20, 15)
+        background = shape(SURFACE, LINE, 0)
+        val mark = TextView(this@MainActivity).apply {
+            text = "M."
+            textSize = 23f
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(RED)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
-
-        val subtitle = TextView(this).apply {
-            text = "PRECISION • MARKET CONTROL"
-            textSize = 11f
-            letterSpacing = 0.16f
-            setTextColor(MUTED)
-            setPadding(0, 3, 0, 22)
+        addView(mark)
+        val brand = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(10, 0, 0, 0)
+            addView(text("MARKET SNIPER", 13f, PALE, true))
+            addView(text("STANDOFF 2  •  ASSISTANT", 9f, MUTED))
         }
+        addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(TextView(this@MainActivity).apply {
+            text = "●  LIVE PANEL"
+            textSize = 9f
+            letterSpacing = 0.06f
+            setTextColor(Color.rgb(255, 111, 139))
+            background = shape(BURGUNDY, RED, 30)
+            setPadding(10, 8, 10, 8)
+        })
+    }
 
-        captureStatus = TextView(this).apply {
-            text = "●  ЗАХВАТ ЭКРАНА ВЫКЛЮЧЕН"
-            textSize = 13f
-            setTextColor(Color.rgb(255, 100, 125))
-            setPadding(14, 14, 14, 14)
-            background = rounded(PANEL, RED, 12)
-        }
-
-        val startCaptureButton = styledButton("ЗАПУСТИТЬ OCR И ПЛАВАЮЩУЮ ПАНЕЛЬ", true).apply {
+    private fun heroCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(18, 19, 18, 18)
+        background = shape(
+            intArrayOf(Color.rgb(78, 13, 34), Color.rgb(35, 12, 21)),
+            RED, 18
+        )
+        addView(eyebrow("AUTOMATIC MARKET ASSISTANT"))
+        addView(text("Охоться за лучшей ценой.", 21f, PALE, true).apply {
+            setPadding(0, 9, 0, 6)
+        })
+        addView(text("Считывание экрана и плавающая панель поверх игры — в одном окне.", 13f, Color.rgb(232, 190, 201)).apply {
+            setLineSpacing(3f, 1f)
+        })
+        addView(styledButton("ЗАПУСТИТЬ СКАНИРОВАНИЕ  →", true).apply {
             setOnClickListener { beginCaptureSetup() }
-        }
+        }, params(top = 18))
+        addView(text("OCR • FLOATING WINDOW • PRICE TOOLS", 9f, Color.rgb(235, 150, 171)).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, 12, 0, 0)
+        })
+    }
 
-        val accessibilityButton = styledButton("НАСТРОИТЬ СЛУЖБУ АВТОНАЖАТИЙ", false).apply {
+    private fun statusCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(15, 14, 15, 14)
+        background = shape(CARD, LINE, 14)
+        addView(eyebrow("SCREEN RECOGNITION"))
+        captureStatus = text("●  ЗАХВАТ ЭКРАНА ВЫКЛЮЧЕН", 13f, Color.rgb(255, 126, 151), true).apply {
+            setPadding(0, 8, 0, 2)
+        }
+        addView(captureStatus)
+        addView(text("Разреши захват экрана и отображение поверх других окон.", 11f, MUTED))
+    }
+
+    private fun actionCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(15, 8, 15, 8)
+        background = shape(SURFACE, LINE, 14)
+        addView(styledButton("НАСТРОИТЬ СЛУЖБУ АВТОНАЖАТИЙ", false).apply {
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }
-
-        val stopCaptureButton = styledButton("ОСТАНОВИТЬ ЗАХВАТ", false).apply {
+        })
+        addView(styledButton("ОСТАНОВИТЬ OCR И ПАНЕЛЬ", false).apply {
             setOnClickListener {
                 stopService(Intent(this@MainActivity, ScreenCaptureOcrService::class.java))
                 captureStatus.text = "●  ЗАХВАТ ЭКРАНА ОСТАНОВЛЕН"
             }
-        }
+        })
+    }
 
-        currentPriceInput = createInput("Текущая цена заявки, например 1.25")
-        fieldPriceInput = createInput("Цена из поля ввода, например 1.40")
-
-        val calculateButton = styledButton("РАССЧИТАТЬ ЦЕНУ ПЕРЕБИВАНИЯ", true).apply {
+    private fun calculatorCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(15, 15, 15, 15)
+        background = shape(CARD, LINE, 14)
+        addView(text("Рассчитай цену перебивания заявки", 15f, PALE, true))
+        addView(text("Введи значения для проверки формулы вручную.", 11f, MUTED).apply {
+            setPadding(0, 4, 0, 13)
+        })
+        currentPriceInput = createInput("Текущая цена заявки · 1.25")
+        fieldPriceInput = createInput("Цена из поля ввода · 1.40")
+        addView(currentPriceInput, params(bottom = 9))
+        addView(fieldPriceInput, params(bottom = 10))
+        addView(styledButton("РАССЧИТАТЬ ЦЕНУ", true).apply {
             setOnClickListener { calculate() }
+        })
+        result = text("Результат появится здесь", 14f, PALE, true).apply {
+            setPadding(13, 14, 13, 14)
+            background = shape(SURFACE, BURGUNDY, 11)
         }
+        addView(result, params(top = 10))
+    }
 
-        result = TextView(this).apply {
-            textSize = 17f
-            setTextColor(PALE)
-            setPadding(14, 14, 14, 14)
-            background = rounded(PANEL, BURGUNDY, 12)
-        }
-
-        val note = TextView(this).apply {
-            text = "Плавающая панель работает поверх игры. OCR пока анализирует весь экран. Автоматический перебив будет подключён после калибровки областей и проверки координат."
-            textSize = 12f
+    private fun infoCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(15, 14, 15, 14)
+        background = shape(SURFACE, LINE, 14)
+        addView(text("ТЕКУЩИЕ ВОЗМОЖНОСТИ", 11f, RED, true))
+        addView(text("• OCR распознаёт текст на всём экране\n• Плавающую панель можно перемещать поверх игры\n• Ручной расчёт использует формулу MarketSniper", 12f, PALE).apply {
+            setLineSpacing(5f, 1f)
+            setPadding(0, 9, 0, 8)
+        })
+        addView(text("Автоматический перебив заявок пока не подключён: сначала нужны калибровка областей OCR и проверка координат на устройстве.", 11f, MUTED).apply {
             setLineSpacing(3f, 1f)
-            setTextColor(MUTED)
-            setPadding(4, 18, 4, 8)
+        })
+    }
+
+    private fun sectionHeading(title: String, index: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(text(title, 12f, PALE, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(text(index, 9f, MUTED))
+    }
+
+    private fun eyebrow(value: String) = text(value, 9f, Color.rgb(255, 130, 155), true).apply {
+        letterSpacing = 0.13f
+    }
+
+    private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
         }
-
-        layout.addView(title)
-        layout.addView(subtitle)
-        layout.addView(captureStatus, spacedParams(bottom = 14))
-        layout.addView(startCaptureButton, spacedParams(top = 14, bottom = 8))
-        layout.addView(accessibilityButton, spacedParams(bottom = 8))
-        layout.addView(stopCaptureButton, spacedParams(bottom = 22))
-        layout.addView(sectionLabel("РУЧНОЙ РАСЧЁТ"))
-        layout.addView(currentPriceInput, spacedParams(bottom = 8))
-        layout.addView(fieldPriceInput, spacedParams(bottom = 10))
-        layout.addView(calculateButton, spacedParams(bottom = 10))
-        layout.addView(result, spacedParams(bottom = 8))
-        layout.addView(note)
-
-        setContentView(layout)
-    }
-
-    private fun sectionLabel(value: String) = TextView(this).apply {
-        text = value
-        textSize = 12f
-        letterSpacing = 0.12f
-        setTextColor(RED)
-        typeface = android.graphics.Typeface.DEFAULT_BOLD
-        setPadding(2, 0, 0, 10)
-    }
 
     private fun styledButton(label: String, primary: Boolean) = Button(this).apply {
         text = label
-        textSize = 12f
+        textSize = 11f
         isAllCaps = false
-        letterSpacing = 0.04f
-        setTextColor(Color.WHITE)
-        background = rounded(if (primary) BURGUNDY else PANEL, if (primary) RED else Color.rgb(93, 35, 52), 12)
-        minHeight = 50
-        setPadding(14, 8, 14, 8)
+        letterSpacing = 0.035f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(PALE)
+        background = shape(if (primary) BURGUNDY else SURFACE, if (primary) RED else LINE, 11)
+        minHeight = 48
+        setPadding(12, 7, 12, 7)
     }
 
-    private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
+    private fun shape(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill)
         cornerRadius = radius.toFloat()
         setStroke(1, stroke)
     }
 
-    private fun spacedParams(top: Int = 0, bottom: Int = 0) =
+    private fun shape(colors: IntArray, stroke: Int, radius: Int) = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR, colors
+    ).apply {
+        cornerRadius = radius.toFloat()
+        setStroke(1, stroke)
+    }
+
+    private fun params(top: Int = 0, bottom: Int = 0) =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(0, top, 0, bottom)
         }
@@ -154,11 +250,7 @@ class MainActivity : Activity() {
     private fun beginCaptureSetup() {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             waitingForOverlayPermission = true
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(intent)
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
         requestScreenCapture()
@@ -185,51 +277,40 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_SCREEN_CAPTURE) return
-
         if (resultCode != RESULT_OK || data == null) {
             captureStatus.text = "●  РАЗРЕШЕНИЕ НА ЗАХВАТ НЕ ВЫДАНО"
             return
         }
-
         val serviceIntent = Intent(this, ScreenCaptureOcrService::class.java).apply {
             putExtra(ScreenCaptureOcrService.EXTRA_RESULT_CODE, resultCode)
             putExtra(ScreenCaptureOcrService.EXTRA_RESULT_DATA, data)
         }
-
-        if (Build.VERSION.SDK_INT >= 26) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
-        }
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent) else startService(serviceIntent)
         captureStatus.text = "●  OCR ЗАПУЩЕН — ПАНЕЛЬ ПОВЕРХ ИГРЫ"
     }
 
-    private fun createInput(hintText: String): EditText =
-        EditText(this).apply {
-            hint = hintText
-            textSize = 14f
-            setHintTextColor(MUTED)
-            setTextColor(PALE)
-            background = rounded(PANEL, Color.rgb(93, 35, 52), 12)
-            setPadding(16, 10, 16, 10)
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or
-                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
-                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
+    private fun createInput(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        textSize = 13f
+        setHintTextColor(MUTED)
+        setTextColor(PALE)
+        background = shape(SURFACE, LINE, 10)
+        setPadding(14, 9, 14, 9)
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+            android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
 
     private fun calculate() {
         val current = MarketSniperEngine.parsePriceCents(currentPriceInput.text.toString())
         val field = MarketSniperEngine.parsePriceCents(fieldPriceInput.text.toString())
-
         if (current == null || field == null) {
             result.text = "Введи обе цены в формате 1.25"
             return
         }
-
         val counter = MarketSniperEngine.calculateCounterPriceCents(current, field)
         result.text = if (counter == null) {
             "Цена из поля должна быть больше 0.03"
