@@ -22,6 +22,22 @@ class MarketSniperOcrParserTest {
     }
 
     @Test
+    fun parsesPricesWithGroupedThousandsAndOcrWhitespace() {
+        val result = MarketSniperOcrParser.parseLines(listOf("Цена 1 250,75"))
+        assertEquals(1, result.size)
+        assertEquals(125_075L, result.first().cents)
+    }
+
+    @Test
+    fun associatesPriceWithLabelTwoLinesAway() {
+        val result = MarketSniperOcrParser.parseLines(
+            listOf("Заявки на покупку", "обновлено", "125,50")
+        )
+        assertEquals(1, result.size)
+        assertEquals(MarketSniperOcrParser.Role.BUY_REQUEST, result.first().role)
+    }
+
+    @Test
     fun leavesAmbiguousPricesUnclassified() {
         val result = MarketSniperOcrParser.parseLines(listOf("125.50"))
         assertTrue(result.all { it.role == MarketSniperOcrParser.Role.OTHER })
