@@ -42,7 +42,7 @@ object MarketSniperOcrParser {
             val nearby = (-2..2).filter { it != 0 }.mapNotNull { offset ->
                 val at = index + offset
                 if (at !in lines.indices) null
-                else classify(lines[at]).takeIf { it != Role.OTHER }?.let { abs(offset) to it }
+                else classify(lines[at]).takeIf { it != Role.OTHER }?.let { (abs(offset) * 2 + if (offset > 0) 1 else 0) to it }
             }
             nearestUnambiguousRole(nearby)
         }
