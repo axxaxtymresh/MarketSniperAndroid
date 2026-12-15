@@ -172,17 +172,13 @@ class MainActivity : Activity() {
             intArrayOf(Color.rgb(78, 13, 34), Color.rgb(35, 12, 21)),
             RED, 18
         )
-        addView(eyebrow("✦  AUTOMATIC MARKET SNIPER"))
+        addView(eyebrow("AUTOMATIC MARKET SNIPER"))
         addView(text("MARKET\nSNIPER", 30f, PALE, true).apply {
             letterSpacing = 0.06f
             setPadding(0, 8, 0, 3)
         })
         addView(text("Охота за лучшей заявкой начинается здесь.", 13f, Color.rgb(245, 194, 207)).apply {
             setLineSpacing(3f, 1f)
-        })
-        addView(text("╱╲   ✦   ╱╲", 26f, Color.rgb(255, 116, 148), true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(5))
         })
         addView(text("PRECISION  •  SPEED  •  CONTROL", 9f, Color.rgb(255, 169, 188), true).apply {
             gravity = Gravity.CENTER
