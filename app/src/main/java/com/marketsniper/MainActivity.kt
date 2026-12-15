@@ -1,6 +1,10 @@
 package com.marketsniper
 
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
 import android.view.ViewGroup
@@ -11,9 +15,14 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
+    companion object {
+        private const val REQUEST_SCREEN_CAPTURE = 4101
+    }
+
     private lateinit var currentPriceInput: EditText
     private lateinit var fieldPriceInput: EditText
     private lateinit var result: TextView
+    private lateinit var captureStatus: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,10 +39,23 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
         }
 
-        val status = TextView(this).apply {
-            text = "Логика цены перенесена с ПК"
+        captureStatus = TextView(this).apply {
+            text = "Захват экрана выключен"
             textSize = 16f
             setTextColor(Color.GREEN)
+        }
+
+        val startCaptureButton = Button(this).apply {
+            text = "ЗАПУСТИТЬ ЗАХВАТ ЭКРАНА И OCR"
+            setOnClickListener { requestScreenCapture() }
+        }
+
+        val stopCaptureButton = Button(this).apply {
+            text = "ОСТАНОВИТЬ ЗАХВАТ"
+            setOnClickListener {
+                stopService(Intent(this@MainActivity, ScreenCaptureOcrService::class.java))
+                captureStatus.text = "Захват экрана остановлен"
+            }
         }
 
         currentPriceInput = createInput("Текущая цена заявки, например 1.25")
@@ -50,13 +72,15 @@ class MainActivity : Activity() {
         }
 
         val note = TextView(this).apply {
-            text = "Сейчас проверяется только формула. Захват экрана, OCR и автоматические нажатия будут подключены следующим этапом."
+            text = "OCR читает весь экран и показывает найденные цены в уведомлении. Координаты нужной области пока не настроены; автоматических нажатий нет."
             textSize = 14f
             setTextColor(Color.LTGRAY)
         }
 
         layout.addView(title)
-        layout.addView(status)
+        layout.addView(captureStatus)
+        layout.addView(startCaptureButton)
+        layout.addView(stopCaptureButton)
         layout.addView(currentPriceInput)
         layout.addView(fieldPriceInput)
         layout.addView(calculateButton)
@@ -64,6 +88,34 @@ class MainActivity : Activity() {
         layout.addView(note)
 
         setContentView(layout)
+    }
+
+    private fun requestScreenCapture() {
+        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_SCREEN_CAPTURE)
+    }
+
+    @Deprecated("Deprecated by Android; retained for compatibility with the min SDK")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_SCREEN_CAPTURE) return
+
+        if (resultCode != RESULT_OK || data == null) {
+            captureStatus.text = "Разрешение на захват экрана не выдано"
+            return
+        }
+
+        val serviceIntent = Intent(this, ScreenCaptureOcrService::class.java).apply {
+            putExtra(ScreenCaptureOcrService.EXTRA_RESULT_CODE, resultCode)
+            putExtra(ScreenCaptureOcrService.EXTRA_RESULT_DATA, data)
+        }
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+        captureStatus.text = "Захват запускается — смотри уведомление"
     }
 
     private fun createInput(hintText: String): EditText =
