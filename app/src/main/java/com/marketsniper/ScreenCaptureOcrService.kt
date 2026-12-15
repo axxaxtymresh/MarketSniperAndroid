@@ -77,6 +77,7 @@ class ScreenCaptureOcrService : Service() {
     private var overlayParams: WindowManager.LayoutParams? = null
     private var overlayStatus: TextView? = null
     private var overlayDetails: View? = null
+    private var overlayCalibrationStatus: TextView? = null
     private var collapsed = false
     private var calibrationOverlay: View? = null
     private val calibrationHandler = Handler(Looper.getMainLooper())
@@ -267,6 +268,15 @@ class ScreenCaptureOcrService : Service() {
             setPadding(0, dp(5), 0, 0)
         }
         statusBox.addView(overlayStatus)
+        val calibrationTitle = panelText("НАСТРОЙКА ТОЧЕК ПРЯМО ЗДЕСЬ", 9f, Color.rgb(255, 190, 205), true)
+        val calibrationHint = panelText("Открой рынок и отметь центр нужного элемента. Через 4 секунды появится слой отметки.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
+        val calibrationButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun calibrationButton(label: String, key: String) = panelButton(label, Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) { requestPanelCalibration(key) }
+        calibrationButtons.addView(calibrationButton("1 · ОТМЕТИТЬ ПОЛЕ ЦЕНЫ", "price_field"), LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(5) })
+        calibrationButtons.addView(calibrationButton("2 · ОТМЕТИТЬ ВЫСТАВЛЕНИЕ", "place_bid"), LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(5) })
+        calibrationButtons.addView(calibrationButton("3 · ОТМЕТИТЬ ОТМЕНУ", "cancel_bid"), LinearLayout.LayoutParams(-1, dp(38)))
+        overlayCalibrationStatus = panelText("", 9f, Color.rgb(255, 222, 231)).apply { setPadding(0, dp(7), 0, 0); maxLines = 4 }
+        val automationNotice = panelText("АВТОНАЖАТИЕ НЕ ПОДКЛЮЧЕНО · НАСТРОЙКА ТОЧЕК", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
         val footer = panelText("OCR SCANNER     ◆     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.06f
@@ -344,6 +354,12 @@ class ScreenCaptureOcrService : Service() {
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(statusBox)
+            addView(calibrationTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            addView(calibrationHint)
+            addView(calibrationButtons)
+            addView(overlayCalibrationStatus)
+            addView(automationNotice)
+            refreshPanelCalibrationStatus()
             addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(9)
             })
@@ -396,6 +412,25 @@ class ScreenCaptureOcrService : Service() {
         overlayRoot = panel
         overlayParams = params
         windowManager.addView(panel, params)
+    }
+
+    private fun requestPanelCalibration(key: String) {
+        if (key !in setOf("price_field", "place_bid", "cancel_bid")) return
+        updateStatus("Через 4 секунды отметь: " + when (key) {
+            "price_field" -> "центр поля цены"
+            "place_bid" -> "центр кнопки выставления"
+            else -> "центр кнопки отмены"
+        })
+        calibrationHandler.postDelayed({ showCalibrationCapture(key) }, 4_000L)
+    }
+
+    private fun refreshPanelCalibrationStatus() {
+        val prefs = getSharedPreferences("market_calibration", MODE_PRIVATE)
+        fun point(key: String, label: String): String {
+            if (!prefs.contains(key + "_x") || !prefs.contains(key + "_y")) return "$label: не отмечено"
+            return "$label: ${prefs.getInt(key + "_x", 0)}, ${prefs.getInt(key + "_y", 0)} px"
+        }
+        overlayCalibrationStatus?.text = listOf(point("price_field", "Цена"), point("place_bid", "Выставить"), point("cancel_bid", "Отменить")).joinToString("\n")
     }
 
     private fun toggleCollapsed() {
@@ -576,6 +611,7 @@ class ScreenCaptureOcrService : Service() {
                     putExtra(EXTRA_CALIBRATION_X, x)
                     putExtra(EXTRA_CALIBRATION_Y, y)
                 })
+                refreshPanelCalibrationStatus()
                 sendCalibrationStatus("Точка записана: $x, $y")
             }
             true
