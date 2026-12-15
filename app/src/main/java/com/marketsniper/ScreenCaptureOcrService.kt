@@ -60,6 +60,8 @@ class ScreenCaptureOcrService : Service() {
     private var screenHeight = 0
     private var screenDensity = 0
     private var previousBuyRequestCents: Long? = null
+    private var lastLowestSellLotCents: Long? = null
+    private var lastSellLotSeenAt = 0L
     private var lastSignalKey: String? = null
 
     private lateinit var windowManager: WindowManager
@@ -440,10 +442,19 @@ class ScreenCaptureOcrService : Service() {
                         }
                         .sortedWith(compareBy({ it.top }, { it.left }))
                     val observations = MarketSniperOcrParser.parsePositionedLines(positionedLines)
-                    val buy = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.BUY_REQUEST }
-                    val sell = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.SELL_LOT }
+                    // The strongest visible buy request and cheapest sell lot define the spread.
+                    val buy = observations.filter { it.role == MarketSniperOcrParser.Role.BUY_REQUEST }
+                        .maxByOrNull { it.cents }
+                    val sell = observations.filter { it.role == MarketSniperOcrParser.Role.SELL_LOT }
+                        .minByOrNull { it.cents }
                     val buyCents = buy?.cents
-                    val sellCents = sell?.cents
+                    val now = SystemClock.elapsedRealtime()
+                    if (sell != null) {
+                        lastLowestSellLotCents = sell.cents
+                        lastSellLotSeenAt = now
+                    }
+                    val sellCents = sell?.cents ?: lastLowestSellLotCents
+                        ?.takeIf { now - lastSellLotSeenAt <= 1_500L }
                     val candidate = if (buyCents != null && sellCents != null) {
                         MarketSniperEngine.calculateSnipingBidCents(
                             previousBuyRequestCents, buyCents, sellCents, minJumpCents = 2L
