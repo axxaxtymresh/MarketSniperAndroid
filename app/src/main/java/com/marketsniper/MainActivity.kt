@@ -244,7 +244,7 @@ class MainActivity : Activity() {
             background = shape(CARD, LINE, 12)
         }
         pair.addView(text(label, 11f, PALE, true), params(bottom = dp(5)))
-        val fields = LinearLayout(this).apply {
+        val fields = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
@@ -258,6 +258,9 @@ class MainActivity : Activity() {
         val y = createInput("Y").apply {
             val stored = prefs.getInt("${key}_y", -1)
             if (stored >= 0) setText(stored.toString())
+            isFocusable = false
+            isFocusableInTouchMode = false
+            isClickable = false
         }
         calibrationInputs[key] = x to y
         fields.addView(x, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
