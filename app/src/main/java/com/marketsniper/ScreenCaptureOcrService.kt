@@ -199,10 +199,10 @@ class ScreenCaptureOcrService : Service() {
                     .take(5)
                     .toList()
 
-                val message = if (prices.isNotEmpty()) {
-                    "OCR: ${prices.joinToString(", ")}"
-                } else {
-                    "OCR работает, цена пока не найдена"
+                val message = when {
+                    prices.isNotEmpty() -> "Найдены цены: ${prices.joinToString(", ")}"
+                    allText.isNotBlank() -> "Текст распознан: ${allText.replace("\\n", " ").take(90)}"
+                    else -> "Кадр получен, текст на экране не распознан"
                 }
                 updateNotification(message)
                 sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS_TEXT, message))
