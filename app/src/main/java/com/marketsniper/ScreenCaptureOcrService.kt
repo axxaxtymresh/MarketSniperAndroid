@@ -287,7 +287,8 @@ class ScreenCaptureOcrService : Service() {
         val calibrationTitle = panelText("АВТОМАТИЧЕСКИЙ ПЕРЕХВАТ", 9f, Color.rgb(255, 190, 205), true)
         val calibrationHint = panelText("Ищем поле цены и кнопки через Android. Координаты не используются.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
         overlayCalibrationStatus = panelText("Ожидаю данные специальных возможностей…", 9f, Color.rgb(255, 222, 231)).apply { setPadding(0, dp(7), 0, 0); maxLines = 7 }
-        val autoToggle = panelButton("ВКЛЮЧИТЬ АВТОПЕРЕХВАТ", Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) {
+        lateinit var autoToggle: Button
+        autoToggle = panelButton("ВКЛЮЧИТЬ АВТОПЕРЕХВАТ", Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) {
             val prefs = getSharedPreferences("market_runtime", MODE_PRIVATE)
             if (!isAccessibilityAutomationEnabled()) {
                 prefs.edit().putBoolean("auto_enabled", false).apply()
