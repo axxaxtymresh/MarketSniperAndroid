@@ -251,6 +251,9 @@ class MainActivity : Activity() {
         val x = createInput("X").apply {
             val stored = prefs.getInt("${key}_x", -1)
             if (stored >= 0) setText(stored.toString())
+            isFocusable = false
+            isFocusableInTouchMode = false
+            isClickable = false
         }
         val y = createInput("Y").apply {
             val stored = prefs.getInt("${key}_y", -1)
@@ -280,7 +283,6 @@ class MainActivity : Activity() {
     private fun requestCoordinateCapture(key: String, label: String) {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "Разреши отображение поверх других окон", Toast.LENGTH_LONG).show()
-            waitingForOverlayPermission = true
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
             return
         }
