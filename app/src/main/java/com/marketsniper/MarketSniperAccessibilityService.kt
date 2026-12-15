@@ -2,10 +2,29 @@ package com.marketsniper
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.os.Build
 import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 
 class MarketSniperAccessibilityService : AccessibilityService() {
+ private var tapReceiverRegistered = false
+ private val tapReceiver = object : BroadcastReceiver() {
+  override fun onReceive(context: Context?, intent: Intent?) {
+   if (intent?.action != ACTION_TAP) return
+   val x = intent.getFloatExtra(EXTRA_X, -1f)
+   val y = intent.getFloatExtra(EXTRA_Y, -1f)
+   val duration = intent.getLongExtra(EXTRA_DURATION, 70L).coerceIn(1L, 1000L)
+   val metrics = resources.displayMetrics
+   if (x < 0f || y < 0f || x >= metrics.widthPixels || y >= metrics.heightPixels) {
+    sendResult("Координаты вне экрана")
+   } else {
+    dispatchTap(x, y, duration)
+   }
+  }
+ }
  companion object {
   const val ACTION_TAP = "com.marketsniper.ACCESSIBILITY_TAP"
   const val EXTRA_X = "tap_x"
@@ -14,9 +33,25 @@ class MarketSniperAccessibilityService : AccessibilityService() {
   const val ACTION_RESULT = "com.marketsniper.ACCESSIBILITY_RESULT"
   const val EXTRA_RESULT = "tap_result"
  }
- override fun onServiceConnected() { super.onServiceConnected(); sendResult("Сервис нажатий подключён") }
+ override fun onServiceConnected() {
+  super.onServiceConnected()
+  if (!tapReceiverRegistered) {
+   val filter = IntentFilter(ACTION_TAP)
+   if (Build.VERSION.SDK_INT >= 33) registerReceiver(tapReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+   else registerReceiver(tapReceiver, filter)
+   tapReceiverRegistered = true
+  }
+  sendResult("Автонажатия подключены и готовы")
+ }
  override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
  override fun onInterrupt() { sendResult("Сервис нажатий прерван") }
+ override fun onDestroy() {
+  if (tapReceiverRegistered) {
+   unregisterReceiver(tapReceiver)
+   tapReceiverRegistered = false
+  }
+  super.onDestroy()
+ }
  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
   if (intent?.action == ACTION_TAP) {
    val x = intent.getFloatExtra(EXTRA_X, -1f)
