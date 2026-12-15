@@ -1,4 +1,3 @@
-
 package com.marketsniper
 
 import android.app.Activity
@@ -12,132 +11,93 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
-    private var monitoring = false
-    private lateinit var status: TextView
+    private lateinit var currentPriceInput: EditText
+    private lateinit var fieldPriceInput: EditText
     private lateinit var result: TextView
-    private lateinit var button: Button
-
-    private val engine = MarketSniperEngine()
-
-    private lateinit var requestId: EditText
-    private lateinit var itemName: EditText
-    private lateinit var requestPrice: EditText
-    private lateinit var lowestPrice: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.setPadding(32, 48, 32, 32)
-        layout.setBackgroundColor(Color.rgb(20, 20, 28))
-
-        val title = TextView(this)
-        title.text = "MARKET SNIPER"
-        title.textSize = 26f
-        title.setTextColor(Color.WHITE)
-
-        status = TextView(this)
-        status.textSize = 18f
-        status.setTextColor(Color.GREEN)
-
-        button = Button(this)
-        button.setOnClickListener {
-            monitoring = !monitoring
-            if (monitoring) engine.reset()
-            updateStatus()
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 48, 32, 32)
+            setBackgroundColor(Color.rgb(20, 20, 28))
         }
 
-        requestId = createInput("ID заявки")
-        itemName = createInput("Название предмета")
-        requestPrice = createInput("Цена заявки")
-        lowestPrice = createInput("Минимальная цена обычного лота")
-
-        val checkButton = Button(this)
-        checkButton.text = "ПРОВЕРИТЬ ЗАЯВКУ"
-        checkButton.setOnClickListener {
-            checkRequest()
+        val title = TextView(this).apply {
+            text = "MARKET SNIPER"
+            textSize = 26f
+            setTextColor(Color.WHITE)
         }
 
-        result = TextView(this)
-        result.textSize = 17f
-        result.setTextColor(Color.WHITE)
+        val status = TextView(this).apply {
+            text = "Логика цены перенесена с ПК"
+            textSize = 16f
+            setTextColor(Color.GREEN)
+        }
+
+        currentPriceInput = createInput("Текущая цена заявки, например 1.25")
+        fieldPriceInput = createInput("Цена из поля ввода, например 1.40")
+
+        val calculateButton = Button(this).apply {
+            text = "ПРОВЕРИТЬ РАСЧЁТ"
+            setOnClickListener { calculate() }
+        }
+
+        result = TextView(this).apply {
+            textSize = 17f
+            setTextColor(Color.WHITE)
+        }
+
+        val note = TextView(this).apply {
+            text = "Сейчас проверяется только формула. Захват экрана, OCR и автоматические нажатия будут подключены следующим этапом."
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+        }
 
         layout.addView(title)
         layout.addView(status)
-        layout.addView(button)
-        layout.addView(requestId)
-        layout.addView(itemName)
-        layout.addView(requestPrice)
-        layout.addView(lowestPrice)
-        layout.addView(checkButton)
+        layout.addView(currentPriceInput)
+        layout.addView(fieldPriceInput)
+        layout.addView(calculateButton)
         layout.addView(result)
+        layout.addView(note)
 
         setContentView(layout)
-        updateStatus()
     }
 
-    private fun createInput(hintText: String): EditText {
-        return EditText(this).apply {
+    private fun createInput(hintText: String): EditText =
+        EditText(this).apply {
             hint = hintText
             setHintTextColor(Color.LTGRAY)
             setTextColor(Color.WHITE)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
         }
-    }
 
-    private fun checkRequest() {
-        if (!monitoring) {
-            result.text = "Сначала запусти мониторинг"
-            return
-        }
-
-        val id = requestId.text.toString().trim()
-        val item = itemName.text.toString().trim()
-        val offered = requestPrice.text.toString().toLongOrNull()
-        val floor = lowestPrice.text.toString().toLongOrNull()
-
-        if (id.isEmpty() || item.isEmpty() ||
-            offered == null || floor == null
-        ) {
-            result.text = "Заполни все поля корректно"
-            return
-        }
-
-        val now = System.currentTimeMillis()
-
-        val decision = engine.evaluate(
-            MarketRequest(
-                id = id,
-                itemName = item,
-                price = offered,
-                observedAtMillis = now
-            ),
-            lowestListingPrice = floor,
-            now = now
+    private fun calculate() {
+        val current = MarketSniperEngine.parsePriceCents(
+            currentPriceInput.text.toString()
+        )
+        val field = MarketSniperEngine.parsePriceCents(
+            fieldPriceInput.text.toString()
         )
 
-        result.text = if (decision.suggestedPrice != null) {
-            "Новая заявка: ${decision.request.itemName}\n" +
-            "Цена игрока: ${decision.request.price}\n" +
-            "Предлагаемая цена: ${decision.suggestedPrice}\n" +
-            decision.reason
-        } else {
-            decision.reason
+        if (current == null || field == null) {
+            result.text = "Введи обе цены в формате 1.25"
+            return
         }
-    }
 
-    private fun updateStatus() {
-        if (monitoring) {
-            status.text = "Мониторинг включён"
-            button.text = "ОСТАНОВИТЬ МОНИТОРИНГ"
+        val counter = MarketSniperEngine.calculateCounterPriceCents(current, field)
+        result.text = if (counter == null) {
+            "Цена из поля должна быть больше 0.03"
         } else {
-            status.text = "Мониторинг выключен"
-            button.text = "ЗАПУСТИТЬ МОНИТОРИНГ"
+            "Цена перебивания: ${MarketSniperEngine.formatPrice(counter)}"
         }
     }
 }
