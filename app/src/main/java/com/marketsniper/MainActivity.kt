@@ -41,6 +41,8 @@ class MainActivity : Activity() {
     private lateinit var fieldPriceInput: EditText
     private lateinit var result: TextView
     private lateinit var captureStatus: TextView
+    private lateinit var tapXInput: EditText
+    private lateinit var tapYInput: EditText
     private var waitingForOverlayPermission = false
     private var resultReceiverRegistered = false
     private val accessibilityResultReceiver = object : BroadcastReceiver() {
@@ -194,8 +196,26 @@ class MainActivity : Activity() {
             setOnClickListener {
                 stopService(Intent(this@MainActivity, ScreenCaptureOcrService::class.java))
                 captureStatus.text = "●  ЗАХВАТ ЭКРАНА ОСТАНОВЛЕН"
+                Toast.makeText(this@MainActivity, "Сканирование остановлено", Toast.LENGTH_SHORT).show()
             }
-        }, params(top = dp(5), bottom = dp(5)))
+        }, params(top = dp(5), bottom = dp(8)))
+
+        addView(text("ТЕСТ ОДНОГО АВТОНАЖАТИЯ", 10f, RED, true), params(top = dp(6), bottom = dp(5)))
+        val coords = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        tapXInput = createInput("X")
+        tapYInput = createInput("Y")
+        coords.addView(tapXInput, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
+        coords.addView(tapYInput, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
+        addView(coords, params(bottom = dp(7)))
+        addView(styledButton("ВЫПОЛНИТЬ ОДНО КАСАНИЕ", true).apply {
+            setOnClickListener { sendTestTap() }
+        }, params(bottom = dp(5)))
+        addView(text("Введи координаты X и Y на экране. Это только одиночный тест, не автоматическая покупка.", 10f, MUTED).apply {
+            setLineSpacing(dp(2).toFloat(), 1f)
+        })
     }
 
     private fun calculatorCard(): View = LinearLayout(this).apply {
@@ -364,6 +384,30 @@ class MainActivity : Activity() {
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(0, top, 0, bottom)
         }
+
+    private fun sendTestTap() {
+        val x = tapXInput.text.toString().toFloatOrNull()
+        val y = tapYInput.text.toString().toFloatOrNull()
+        val width = resources.displayMetrics.widthPixels
+        val height = resources.displayMetrics.heightPixels
+        if (x == null || y == null || x < 0f || y < 0f || x >= width || y >= height) {
+            Toast.makeText(this, "Укажи X и Y в пределах экрана", Toast.LENGTH_LONG).show()
+            return
+        }
+        val component = android.content.ComponentName(this, MarketSniperAccessibilityService::class.java).flattenToString()
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        if (!enabled.split(':').any { it.equals(component, ignoreCase = true) }) {
+            Toast.makeText(this, "Сначала включи Market Sniper в специальных возможностях", Toast.LENGTH_LONG).show()
+            openAccessibilitySettings()
+            return
+        }
+        sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_TAP).setPackage(packageName).apply {
+            putExtra(MarketSniperAccessibilityService.EXTRA_X, x)
+            putExtra(MarketSniperAccessibilityService.EXTRA_Y, y)
+            putExtra(MarketSniperAccessibilityService.EXTRA_DURATION, 70L)
+        })
+        captureStatus.text = "●  ТЕСТОВОЕ КАСАНИЕ ОТПРАВЛЕНО"
+    }
 
     private fun openAccessibilitySettings() {
         try {
