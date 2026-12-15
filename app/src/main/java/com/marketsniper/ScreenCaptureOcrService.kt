@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Gravity
@@ -78,6 +79,7 @@ class ScreenCaptureOcrService : Service() {
     private var overlayDetails: View? = null
     private var collapsed = false
     private var calibrationOverlay: View? = null
+    private val calibrationHandler = Handler(Looper.getMainLooper())
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CALIBRATE_TOUCH) {
@@ -85,7 +87,8 @@ class ScreenCaptureOcrService : Service() {
             if (!::windowManager.isInitialized || key !in setOf("price_field", "place_bid", "cancel_bid")) {
                 sendCalibrationStatus("Сначала запусти сканирование экрана")
             } else {
-                showCalibrationCapture(key)
+                sendCalibrationStatus("Переключись в Standoff 2 — через 4 секунды появится режим отметки")
+                calibrationHandler.postDelayed({ showCalibrationCapture(key) }, 4_000L)
             }
             return START_NOT_STICKY
         }
@@ -616,6 +619,7 @@ class ScreenCaptureOcrService : Service() {
     }
 
     override fun onDestroy() {
+        calibrationHandler.removeCallbacksAndMessages(null)
         getSharedPreferences("market_runtime", MODE_PRIVATE).edit().putBoolean("capture_running", false).apply()
         try {
             calibrationOverlay?.let { windowManager.removeView(it) }
