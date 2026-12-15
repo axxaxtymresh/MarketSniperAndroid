@@ -303,11 +303,14 @@ class MainActivity : Activity() {
     }
     private fun saveCalibration() {
         val editor = getSharedPreferences("market_calibration", Context.MODE_PRIVATE).edit()
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        (getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
         for ((key, fields) in calibrationInputs) {
             val x = fields.first.text.toString().toIntOrNull()
             val y = fields.second.text.toString().toIntOrNull()
             if (x == null || y == null || x < 0 || y < 0 ||
-                x >= resources.displayMetrics.widthPixels || y >= resources.displayMetrics.heightPixels) {
+                x >= metrics.widthPixels || y >= metrics.heightPixels) {
                 Toast.makeText(this, "Проверь координаты для всех трёх точек", Toast.LENGTH_LONG).show()
                 return
             }
