@@ -172,7 +172,7 @@ class ScreenCaptureOcrService : Service() {
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
                 background = GradientDrawable().apply {
                     setColor(fill)
-                    cornerRadius = dp(9).toFloat()
+                    cornerRadius = dp(11).toFloat()
                     setStroke(dp(1), stroke)
                 }
                 minHeight = dp(38)
@@ -187,8 +187,8 @@ class ScreenCaptureOcrService : Service() {
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(65, 8, 27), Color.rgb(19, 7, 13))
             ).apply {
-                cornerRadius = dp(17).toFloat()
-                setStroke(dp(1), Color.rgb(190, 25, 65))
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(2), Color.rgb(190, 25, 65))
             }
             elevation = dp(12).toFloat()
         }
@@ -234,7 +234,7 @@ class ScreenCaptureOcrService : Service() {
             setPadding(dp(11), dp(9), dp(11), dp(9))
             background = GradientDrawable().apply {
                 setColor(Color.rgb(34, 10, 19))
-                cornerRadius = dp(11).toFloat()
+                cornerRadius = dp(15).toFloat()
                 setStroke(dp(1), Color.rgb(91, 32, 52))
             }
         }
