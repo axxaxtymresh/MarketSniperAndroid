@@ -321,29 +321,42 @@ class ScreenCaptureOcrService : Service() {
         val buffer = plane.buffer
         buffer.rewind()
         padded.copyPixelsFromBuffer(buffer)
-        val cropped = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
-        padded.recycle()
-        return cropped
+        // createBitmap can return the source when no crop is needed.
+        // Keep that bitmap alive for ML Kit instead of recycling it here.
+        if (paddedWidth == image.width) return padded
+        return try {
+            Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
+        } finally {
+            padded.recycle()
+        }
     }
 
     private fun runOcr(bitmap: Bitmap) {
-        recognizer.process(InputImage.fromBitmap(bitmap, 0))
-            .addOnSuccessListener { result ->
-                val allText = result.text
-                val regex = Regex("(?<![0-9])([0-9]{1,7}[.,][0-9]{2})(?![0-9])")
-                val prices = regex.findAll(allText).map { it.groupValues[1].replace(',', '.') }.distinct().take(5).toList()
-                val message = when {
-                    prices.isNotEmpty() -> "Цены: ${prices.joinToString(", ")}"
-                    allText.isNotBlank() -> allText.replace("\n", " ").take(110)
-                    else -> "Экран захвачен • текст не найден"
+        try {
+            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                .addOnSuccessListener { result ->
+                    val allText = result.text
+                    val regex = Regex("(?<![0-9])([0-9]{1,7}[.,][0-9]{2})(?![0-9])")
+                    val prices = regex.findAll(allText).map { it.groupValues[1].replace(',', '.') }.distinct().take(5).toList()
+                    val message = when {
+                        prices.isNotEmpty() -> "Цены: ${prices.joinToString(", ")}"
+                        allText.isNotBlank() -> allText.replace("\\n", " ").take(110)
+                        else -> "Экран захвачен • текст не найден"
+                    }
+                    updateStatus(message)
                 }
-                updateStatus(message)
-            }
-            .addOnFailureListener { error -> updateStatus("Ошибка OCR: ${error.localizedMessage ?: "unknown"}") }
-            .addOnCompleteListener {
-                bitmap.recycle()
-                processing.set(false)
-            }
+                .addOnFailureListener { error ->
+                    updateStatus("Ошибка OCR: ${error.localizedMessage ?: "unknown"}")
+                }
+                .addOnCompleteListener {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                    processing.set(false)
+                }
+        } catch (error: Exception) {
+            if (!bitmap.isRecycled) bitmap.recycle()
+            processing.set(false)
+            updateStatus("Ошибка обработки кадра: ${error.localizedMessage ?: "unknown"}")
+        }
     }
 
     private fun updateStatus(message: String) {
