@@ -2,10 +2,13 @@ package com.marketsniper
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import kotlin.math.abs
+import kotlin.math.max
 
 /**
- * Parses visible marketplace price lines. A role is assigned only when the
- * same or nearby OCR line contains an explicit buy/sell label; ambiguous prices remain OTHER.
+ * Parses marketplace prices. Positioned OCR lines are preferred so labels in
+ * the buy and sell columns are not mixed merely because they are adjacent in
+ * ML Kit's reading order.
  */
 object MarketSniperOcrParser {
     enum class Role { BUY_REQUEST, SELL_LOT, OTHER }
@@ -17,26 +20,69 @@ object MarketSniperOcrParser {
         val sourceLine: String
     )
 
-    // Accept OCR spacing variants (regular, non-breaking and narrow spaces) in grouped prices.
+    data class PositionedLine(
+        val text: String,
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int
+    ) {
+        val centerX: Int get() = (left + right) / 2
+        val height: Int get() = (bottom - top).coerceAtLeast(1)
+    }
+
     private val priceRegex = Regex(
         "(?<![A-Za-z0-9])([0-9OQDIl|]{1,7}(?:[\\s\\u00A0\\u202F][0-9OQDIl|]{3})*(?:[.,][0-9OQDIl|]{2}))(?![A-Za-z0-9])"
     )
 
-    fun parseLines(lines: List<String>): List<PriceObservation> {
+    fun parseLines(lines: List<String>): List<PriceObservation> =
+        parse(lines) { index ->
+            val own = classify(lines[index])
+            if (own != Role.OTHER) return@parse own
+            val nearby = (-2..2).filter { it != 0 }.mapNotNull { offset ->
+                val at = index + offset
+                if (at !in lines.indices) null
+                else classify(lines[at]).takeIf { it != Role.OTHER }?.let { abs(offset) to it }
+            }
+            nearestUnambiguousRole(nearby)
+        }
+
+    fun parsePositionedLines(lines: List<PositionedLine>): List<PriceObservation> =
+        parse(lines.map { it.text }) { index ->
+            val own = classify(lines[index].text)
+            if (own != Role.OTHER) return@parse own
+            val priceLine = lines[index]
+            val candidates = lines.indices.mapNotNull { otherIndex ->
+                if (otherIndex == index) return@mapNotNull null
+                val label = lines[otherIndex]
+                val role = classify(label.text)
+                if (role == Role.OTHER) return@mapNotNull null
+
+                val verticalGap = when {
+                    label.bottom < priceLine.top -> priceLine.top - label.bottom
+                    priceLine.bottom < label.top -> label.top - priceLine.bottom
+                    else -> 0
+                }
+                val horizontalDistance = abs(label.centerX - priceLine.centerX)
+                val maxVerticalGap = max(priceLine.height, label.height) * 3
+                val maxHorizontalGap = max(100, (priceLine.right - priceLine.left + label.right - label.left))
+                if (verticalGap > maxVerticalGap || horizontalDistance > maxHorizontalGap) null
+                else (verticalGap * 2 + horizontalDistance) to role
+            }
+            nearestUnambiguousRole(candidates)
+        }
+
+    private fun nearestUnambiguousRole(candidates: List<Pair<Int, Role>>): Role {
+        if (candidates.isEmpty()) return Role.OTHER
+        val nearest = candidates.minOf { it.first }
+        val roles = candidates.filter { it.first == nearest }.map { it.second }.distinct()
+        return roles.singleOrNull() ?: Role.OTHER
+    }
+
+    private inline fun parse(lines: List<String>, roleFor: (Int) -> Role): List<PriceObservation> {
         val found = mutableListOf<PriceObservation>()
         for ((index, line) in lines.withIndex()) {
-            val ownRole = classify(line)
-            val nearby = (-2..2).filter { it != 0 }
-                .mapNotNull { offset ->
-                    val neighbourIndex = index + offset
-                    if (neighbourIndex !in lines.indices) null
-                    else classify(lines[neighbourIndex]).takeIf { it != Role.OTHER }?.let { offset to it }
-                }
-            val nearestDistance = nearby.minOfOrNull { kotlin.math.abs(it.first) }
-            val nearestRoles = nearby.filter { kotlin.math.abs(it.first) == nearestDistance }.map { it.second }.distinct()
-            val nearbyRole = nearestRoles.singleOrNull() ?: Role.OTHER
-            val role = if (ownRole != Role.OTHER) ownRole else nearbyRole
-
+            val role = roleFor(index)
             val normalizedLine = normalizeConfusableDigits(line)
             for (match in priceRegex.findAll(normalizedLine)) {
                 val raw = match.groupValues[1]
@@ -66,8 +112,7 @@ object MarketSniperOcrParser {
             .replace('I', '1').replace('l', '1').replace('|', '1')
 
     private fun parseCents(value: String): Long? {
-        val compact = value.replace(Regex("[\\s\\u00A0\\u202F]"), "")
-            .replace(',', '.')
+        val compact = value.replace(Regex("[\\s\\u00A0\\u202F]"), "").replace(',', '.')
         return try {
             BigDecimal(compact).setScale(2, RoundingMode.HALF_UP)
                 .movePointRight(2).longValueExact().takeIf { it > 0L }
