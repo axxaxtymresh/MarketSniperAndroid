@@ -43,6 +43,8 @@ class MainActivity : Activity() {
     private lateinit var fieldPriceInput: EditText
     private lateinit var result: TextView
     private lateinit var captureStatus: TextView
+    private lateinit var mainScrollView: ScrollView
+    private lateinit var calculatorSection: View
     private val calibrationInputs = linkedMapOf<String, Pair<EditText, EditText>>()
     private var calibrationReceiverRegistered = false
     private val calibrationResultReceiver = object : BroadcastReceiver() {
@@ -120,7 +122,8 @@ class MainActivity : Activity() {
             clipToPadding = false
             addView(content)
         }
-        page.addView(scroll, LinearLayout.LayoutParams(
+        mainScrollView = scroll
+        page.addView(mainScrollView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         page.addView(bottomNavigation(), LinearLayout.LayoutParams(
@@ -394,7 +397,7 @@ class MainActivity : Activity() {
     private fun quickStats(): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        val items = listOf("◉" to "OCR\nСКАНЕР", "⌖" to "АВТО\nНАЖАТИЯ", "₽" to "ЦЕНА\nЗАЯВКИ")
+        val items = listOf("▤" to "OCR\nСКАНЕР", "▶" to "АВТО\nНАЖАТИЯ", "₽" to "ЦЕНА\nЗАЯВКИ")
         items.forEachIndexed { index, item ->
             val tile = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -416,8 +419,11 @@ class MainActivity : Activity() {
                         1 -> openAccessibilitySettings()
                         2 -> {
                             Toast.makeText(this@MainActivity, "Калькулятор заявки ниже", Toast.LENGTH_SHORT).show()
-                            val scroll = (parent?.parent as? ScrollView)
-                            scroll?.smoothScrollTo(0, height * 8)
+                            if (::mainScrollView.isInitialized && ::calculatorSection.isInitialized) {
+                                mainScrollView.post {
+                                    mainScrollView.smoothScrollTo(0, (calculatorSection.top - dp(48)).coerceAtLeast(0))
+                                }
+                            }
                         }
                     }
                 }
@@ -433,7 +439,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(8), dp(11), dp(8), dp(11))
         background = shape(SURFACE, LINE, 18)
-        val tabs = listOf("⌂" to "ГЛАВНАЯ", "◎" to "СКАНЕР", "⌖" to "АВТО", "⚙" to "НАСТРОЙКИ")
+        val tabs = listOf("⌂" to "ГЛАВНАЯ", "▤" to "СКАНЕР", "▶" to "АВТО", "⚙" to "НАСТРОЙКИ")
         tabs.forEachIndexed { index, tab ->
             val item = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
