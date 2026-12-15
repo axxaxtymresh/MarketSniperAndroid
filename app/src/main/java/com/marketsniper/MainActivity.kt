@@ -9,6 +9,8 @@ import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
@@ -324,9 +326,7 @@ class MainActivity : Activity() {
         val metrics = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
-        val width = metrics.widthPixels
-        val height = metrics.heightPixels
-        if (x < 0f || y < 0f || x >= width || y >= height) {
+        if (x < 0f || y < 0f || x >= metrics.widthPixels || y >= metrics.heightPixels) {
             Toast.makeText(this, "Координаты вне экрана", Toast.LENGTH_LONG).show()
             return
         }
@@ -337,14 +337,23 @@ class MainActivity : Activity() {
             openAccessibilitySettings()
             return
         }
-        sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_TAP).setPackage(packageName).apply {
-            putExtra(MarketSniperAccessibilityService.EXTRA_X, x)
-            putExtra(MarketSniperAccessibilityService.EXTRA_Y, y)
-            putExtra(MarketSniperAccessibilityService.EXTRA_DURATION, 70L)
-        })
-        captureStatus.text = "●  ТЕСТ ТОЧКИ: $label"
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Проверка касания")
+            .setMessage("Это будет настоящее касание в игре по точке «$label». Для кнопок выставления и отмены оно может выполнить торговое действие. После подтверждения у тебя будет 4 секунды переключиться в Standoff 2. Продолжить?")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Продолжить") { _, _ ->
+                Toast.makeText(this, "Переключись в игру — касание через 4 секунды", Toast.LENGTH_LONG).show()
+                Handler(Looper.getMainLooper()).postDelayed({
+                    sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_TAP).setPackage(packageName).apply {
+                        putExtra(MarketSniperAccessibilityService.EXTRA_X, x)
+                        putExtra(MarketSniperAccessibilityService.EXTRA_Y, y)
+                        putExtra(MarketSniperAccessibilityService.EXTRA_DURATION, 70L)
+                    })
+                    captureStatus.text = "●  ТЕСТОВОЕ КАСАНИЕ: $label"
+                }, 4_000L)
+            }
+            .show()
     }
-
     private fun calculatorCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(15), dp(15), dp(15), dp(15))
