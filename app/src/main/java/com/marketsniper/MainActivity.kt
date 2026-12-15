@@ -57,7 +57,9 @@ class MainActivity : Activity() {
             setBackgroundColor(BG)
             fitsSystemWindows = true
         }
-        page.addView(topBar())
+        page.addView(topBar(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dp(12), dp(8), dp(12), dp(5)) })
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -91,7 +93,9 @@ class MainActivity : Activity() {
         page.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        page.addView(bottomNavigation())
+        page.addView(bottomNavigation(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dp(12), dp(5), dp(12), dp(8)) })
         setContentView(page)
     }
 
@@ -99,7 +103,7 @@ class MainActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(20, 15, 20, 15)
-        background = shape(SURFACE, LINE, 0)
+        background = shape(SURFACE, LINE, 18)
         val mark = TextView(this@MainActivity).apply {
             text = "M."
             textSize = 23f
@@ -159,7 +163,7 @@ class MainActivity : Activity() {
     private fun statusCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(15, 14, 15, 14)
-        background = shape(CARD, LINE, 14)
+        background = shape(CARD, LINE, 19)
         addView(eyebrow("SCREEN RECOGNITION"))
         captureStatus = text("●  ЗАХВАТ ЭКРАНА ВЫКЛЮЧЕН", 13f, Color.rgb(255, 126, 151), true).apply {
             setPadding(0, 8, 0, 2)
@@ -171,7 +175,7 @@ class MainActivity : Activity() {
     private fun actionCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(15, 8, 15, 8)
-        background = shape(SURFACE, LINE, 14)
+        background = shape(SURFACE, LINE, 19)
         addView(styledButton("ОТКРЫТЬ НАСТРОЙКИ АВТОНАЖАТИЙ", false).apply {
             setOnClickListener { openAccessibilitySettings() }
         })
@@ -186,7 +190,7 @@ class MainActivity : Activity() {
     private fun calculatorCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(15, 15, 15, 15)
-        background = shape(CARD, LINE, 14)
+        background = shape(CARD, LINE, 19)
         addView(text("Рассчитай цену перебивания заявки", 15f, PALE, true))
         addView(text("Введи значения для проверки формулы вручную.", 11f, MUTED).apply {
             setPadding(0, 4, 0, 13)
@@ -200,7 +204,7 @@ class MainActivity : Activity() {
         })
         result = text("Результат появится здесь", 14f, PALE, true).apply {
             setPadding(13, 14, 13, 14)
-            background = shape(SURFACE, BURGUNDY, 11)
+            background = shape(SURFACE, BURGUNDY, 15)
         }
         addView(result, params(top = 10))
     }
@@ -208,7 +212,7 @@ class MainActivity : Activity() {
     private fun infoCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(15, 14, 15, 14)
-        background = shape(SURFACE, LINE, 14)
+        background = shape(SURFACE, LINE, 19)
         addView(text("ТЕКУЩИЕ ВОЗМОЖНОСТИ", 11f, RED, true))
         addView(text("• OCR распознаёт текст на всём экране\n• Плавающую панель можно перемещать поверх игры\n• Ручной расчёт использует формулу MarketSniper", 12f, PALE).apply {
             setLineSpacing(5f, 1f)
@@ -233,7 +237,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(8, 13, 8, 13)
-                background = shape(CARD, LINE, 13)
+                background = shape(CARD, LINE, 17)
                 addView(text(item.first, 21f, RED, true))
                 addView(text(item.second, 9f, PALE, true).apply {
                     gravity = Gravity.CENTER
@@ -250,7 +254,7 @@ class MainActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
         setPadding(8, 9, 8, 9)
-        background = shape(SURFACE, LINE, 0)
+        background = shape(SURFACE, LINE, 18)
         val tabs = listOf("⌂" to "ГЛАВНАЯ", "◎" to "СКАНЕР", "⌖" to "АВТО", "⚙" to "НАСТРОЙКИ")
         tabs.forEachIndexed { index, tab ->
             val item = LinearLayout(this@MainActivity).apply {
@@ -301,22 +305,24 @@ class MainActivity : Activity() {
         letterSpacing = 0.035f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(PALE)
-        background = shape(if (primary) BURGUNDY else SURFACE, if (primary) RED else LINE, 11)
+        background = shape(if (primary) BURGUNDY else SURFACE, if (primary) RED else LINE, 14)
         minHeight = 48
         setPadding(12, 7, 12, 7)
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
     private fun shape(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill)
-        cornerRadius = radius.toFloat()
-        setStroke(1, stroke)
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), stroke)
     }
 
     private fun shape(colors: IntArray, stroke: Int, radius: Int) = GradientDrawable(
         GradientDrawable.Orientation.TL_BR, colors
     ).apply {
-        cornerRadius = radius.toFloat()
-        setStroke(1, stroke)
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), stroke)
     }
 
     private fun params(top: Int = 0, bottom: Int = 0) =
