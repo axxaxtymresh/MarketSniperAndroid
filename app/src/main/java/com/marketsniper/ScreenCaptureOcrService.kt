@@ -282,10 +282,16 @@ class ScreenCaptureOcrService : Service() {
             setPadding(0, dp(5), 0, 0)
         }
         statusBox.addView(overlayStatus)
-        val calibrationTitle = panelText("УПРАВЛЕНИЕ БЕЗ КООРДИНАТ", 9f, Color.rgb(255, 190, 205), true)
-        val calibrationHint = panelText("Проверяем дерево элементов Android и ищем настоящее поле цены и кнопки рынка.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
+        val calibrationTitle = panelText("АВТОМАТИЧЕСКИЙ ПЕРЕХВАТ", 9f, Color.rgb(255, 190, 205), true)
+        val calibrationHint = panelText("Ищем поле цены и кнопки через Android. Координаты не используются.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
         overlayCalibrationStatus = panelText("Ожидаю данные специальных возможностей…", 9f, Color.rgb(255, 222, 231)).apply { setPadding(0, dp(7), 0, 0); maxLines = 7 }
-        val automationNotice = panelText("Если Standoff 2 не отдаёт элементы Android, нажатия без координат технически недоступны.", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
+        val autoToggle = panelButton("ПЕРЕКЛЮЧИТЬ АВТОПЕРЕХВАТ", Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) {
+            val prefs = getSharedPreferences("market_runtime", MODE_PRIVATE)
+            val enabled = !prefs.getBoolean("auto_enabled", false)
+            prefs.edit().putBoolean("auto_enabled", enabled).apply()
+            updateStatus(if (enabled) "Автоперехват включён • ожидаю сигнал рынка" else "Автоперехват выключен")
+        }
+        val automationNotice = panelText("Автоввод сработает только при однозначно найденном поле и кнопке. Не включай, если открыт не рынок.", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
         val footer = panelText("OCR SCANNER     ◆     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.06f
@@ -365,6 +371,7 @@ class ScreenCaptureOcrService : Service() {
             addView(statusBox)
             addView(calibrationTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
             addView(calibrationHint)
+            addView(autoToggle, LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(6) })
             addView(overlayCalibrationStatus)
             addView(automationNotice)
             addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
@@ -550,6 +557,11 @@ class ScreenCaptureOcrService : Service() {
                     }
                     if (signalKey != null && signalKey != lastSignalKey) {
                         lastSignalKey = signalKey
+                        if (getSharedPreferences("market_runtime", MODE_PRIVATE).getBoolean("auto_enabled", false)) {
+                            sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_SNIPE_CANDIDATE)
+                                .setPackage(packageName)
+                                .putExtra(MarketSniperAccessibilityService.EXTRA_BID_CENTS, candidate))
+                        }
                         updateStatus(message)
                     } else if (signalKey == null) {
                         lastSignalKey = null
