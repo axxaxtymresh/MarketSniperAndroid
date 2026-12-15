@@ -28,6 +28,81 @@ object MarketSniperEngine {
                 nowElapsedMs - placedAtElapsedMs >= UNFILLED_BID_TIMEOUT_MS
     }
 
+
+    enum class OrderState { IDLE, CANDIDATE_READY, BID_PENDING, CANCEL_REQUIRED, FILLED, CANCELLED }
+
+    data class OrderSnapshot(
+        val state: OrderState,
+        val bidPriceCents: Long? = null,
+        val submittedAtElapsedMs: Long? = null
+    )
+
+    /**
+     * Small deterministic order lifecycle. UI automation must call markSubmitted
+     * only after it has positively confirmed that the game accepted the bid.
+     */
+    class OrderLifecycle {
+        private var snapshot = OrderSnapshot(OrderState.IDLE)
+
+        @Synchronized
+        fun offerCandidate(priceCents: Long): OrderSnapshot {
+            require(priceCents > 0L)
+            if (snapshot.state == OrderState.BID_PENDING ||
+                snapshot.state == OrderState.CANCEL_REQUIRED) return snapshot
+            snapshot = OrderSnapshot(OrderState.CANDIDATE_READY, priceCents)
+            return snapshot
+        }
+
+        @Synchronized
+        fun markSubmitted(nowElapsedMs: Long): OrderSnapshot {
+            require(nowElapsedMs >= 0L)
+            if (snapshot.state != OrderState.CANDIDATE_READY) return snapshot
+            snapshot = snapshot.copy(
+                state = OrderState.BID_PENDING,
+                submittedAtElapsedMs = nowElapsedMs
+            )
+            return snapshot
+        }
+
+        @Synchronized
+        fun markFilled(): OrderSnapshot {
+            if (snapshot.state == OrderState.BID_PENDING ||
+                snapshot.state == OrderState.CANCEL_REQUIRED) {
+                snapshot = snapshot.copy(state = OrderState.FILLED)
+            }
+            return snapshot
+        }
+
+        @Synchronized
+        fun update(nowElapsedMs: Long): OrderSnapshot {
+            val submittedAt = snapshot.submittedAtElapsedMs
+            if (snapshot.state == OrderState.BID_PENDING &&
+                submittedAt != null &&
+                nowElapsedMs >= submittedAt &&
+                nowElapsedMs - submittedAt >= UNFILLED_BID_TIMEOUT_MS) {
+                snapshot = snapshot.copy(state = OrderState.CANCEL_REQUIRED)
+            }
+            return snapshot
+        }
+
+        @Synchronized
+        fun markCancelled(): OrderSnapshot {
+            if (snapshot.state == OrderState.CANCEL_REQUIRED) {
+                snapshot = snapshot.copy(state = OrderState.CANCELLED)
+            }
+            return snapshot
+        }
+
+        @Synchronized
+        fun reset(): OrderSnapshot {
+            snapshot = OrderSnapshot(OrderState.IDLE)
+            return snapshot
+        }
+
+        @Synchronized
+        fun current(): OrderSnapshot = snapshot
+    }
+
     fun parsePriceCents(raw: String): Long? {
         val normalized = raw.trim()
             .replace(" ", "")
