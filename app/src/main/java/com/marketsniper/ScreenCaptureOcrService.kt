@@ -351,12 +351,12 @@ class ScreenCaptureOcrService : Service() {
                         prices.isNotEmpty() -> buildString {
                             append("НАЙДЕНО ЦЕН: ${prices.size}")
                             prices.forEachIndexed { index, price ->
-                                append("\\n")
+                                append("\n")
                                 append(String.format(java.util.Locale.US, "%02d  %s", index + 1, price))
                             }
                         }
-                        allText.isNotBlank() -> "Текст найден, цены не распознаны\\n" +
-                            allText.replace("\\n", " ").take(90)
+                        allText.isNotBlank() -> "Текст найден, цены не распознаны\n" +
+                            allText.replace("\n", " ").take(90)
                         else -> "Экран захвачен • текст не найден"
                     }
                     updateStatus(message)
