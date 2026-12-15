@@ -3,6 +3,8 @@ package com.marketsniper
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -19,6 +21,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
@@ -39,6 +42,14 @@ class MainActivity : Activity() {
     private lateinit var result: TextView
     private lateinit var captureStatus: TextView
     private var waitingForOverlayPermission = false
+    private var resultReceiverRegistered = false
+    private val accessibilityResultReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val message = intent?.getStringExtra(MarketSniperAccessibilityService.EXTRA_RESULT) ?: return
+            captureStatus.text = "●  $message"
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -227,29 +238,36 @@ class MainActivity : Activity() {
     private fun quickStats(): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        val items = listOf(
-            "◉" to "OCR\nСКАНЕР",
-            "⌖" to "АВТО\nНАЖАТИЯ",
-            "₽" to "ЦЕНА\nЗАЯВКИ"
-        )
+        val items = listOf("◉" to "OCR\nСКАНЕР", "⌖" to "АВТО\nНАЖАТИЯ", "₽" to "ЦЕНА\nЗАЯВКИ")
         items.forEachIndexed { index, item ->
             val tile = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(6), dp(11), dp(6), dp(11))
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(7), dp(12), dp(7), dp(12))
                 background = shape(CARD, LINE, 17)
-                addView(text(item.first, 20f, RED, true).apply {
+                addView(text(item.first, 21f, RED, true).apply { gravity = Gravity.CENTER })
+                addView(text(item.second, 9f, PALE, true).apply {
                     gravity = Gravity.CENTER
+                    maxLines = 2
+                    setLineSpacing(dp(2).toFloat(), 1f)
+                    setPadding(0, dp(6), 0, 0)
                 })
-                addView(text(item.second.replace("\n", " "), 8f, PALE, true).apply {
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                    isSingleLine = true
-                    setPadding(0, dp(5), 0, 0)
-                })
+                setOnClickListener {
+                    when (index) {
+                        0 -> beginCaptureSetup()
+                        1 -> openAccessibilitySettings()
+                        2 -> {
+                            Toast.makeText(this@MainActivity, "Калькулятор заявки ниже", Toast.LENGTH_SHORT).show()
+                            val scroll = (parent?.parent as? ScrollView)
+                            scroll?.smoothScrollTo(0, height * 8)
+                        }
+                    }
+                }
             }
-            addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                if (index > 0) leftMargin = 8
+            addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
+                if (index > 0) leftMargin = dp(8)
             })
         }
     }
@@ -348,12 +366,19 @@ class MainActivity : Activity() {
         }
 
     private fun openAccessibilitySettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть настройки специальных возможностей", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openAppSettings() {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-        startActivity(intent)
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть настройки приложения", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun beginCaptureSetup() {
@@ -367,6 +392,12 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!resultReceiverRegistered) {
+            val filter = IntentFilter(MarketSniperAccessibilityService.ACTION_RESULT)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(accessibilityResultReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else registerReceiver(accessibilityResultReceiver, filter)
+            resultReceiverRegistered = true
+        }
         if (waitingForOverlayPermission) {
             waitingForOverlayPermission = false
             if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
@@ -375,6 +406,14 @@ class MainActivity : Activity() {
                 captureStatus.text = "●  РАЗРЕШЕНИЕ НА ПАНЕЛЬ НЕ ВЫДАНО"
             }
         }
+    }
+
+    override fun onPause() {
+        if (resultReceiverRegistered) {
+            unregisterReceiver(accessibilityResultReceiver)
+            resultReceiverRegistered = false
+        }
+        super.onPause()
     }
 
     private fun requestScreenCapture() {
