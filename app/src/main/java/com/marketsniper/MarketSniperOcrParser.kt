@@ -23,8 +23,16 @@ object MarketSniperOcrParser {
 
     fun parseLines(lines: List<String>): List<PriceObservation> {
         val found = mutableListOf<PriceObservation>()
-        for (line in lines) {
-            val role = classify(line)
+        for ((index, line) in lines.withIndex()) {
+            val ownRole = classify(line)
+            val beforeRole = if (index > 0) classify(lines[index - 1]) else Role.OTHER
+            val afterRole = if (index < lines.lastIndex) classify(lines[index + 1]) else Role.OTHER
+            val neighbourRole = when {
+                beforeRole != Role.OTHER && afterRole == Role.OTHER -> beforeRole
+                afterRole != Role.OTHER && beforeRole == Role.OTHER -> afterRole
+                else -> Role.OTHER
+            }
+            val role = if (ownRole == Role.OTHER) neighbourRole else ownRole
             val normalizedLine = normalizeConfusableDigits(line)
             for (match in priceRegex.findAll(normalizedLine)) {
                 val raw = match.groupValues[1]
