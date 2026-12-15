@@ -126,6 +126,7 @@ class ScreenCaptureOcrService : Service() {
 
     private fun startCapture(resultCode: Int, data: Intent) {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        getSharedPreferences("market_runtime", MODE_PRIVATE).edit().putBoolean("capture_running", true).apply()
         createOverlay()
 
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -613,6 +614,7 @@ class ScreenCaptureOcrService : Service() {
     }
 
     override fun onDestroy() {
+        getSharedPreferences("market_runtime", MODE_PRIVATE).edit().putBoolean("capture_running", false).apply()
         try {
             calibrationOverlay?.let { windowManager.removeView(it) }
         } catch (_: Exception) { }
