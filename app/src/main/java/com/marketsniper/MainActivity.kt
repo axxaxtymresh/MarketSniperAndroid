@@ -152,7 +152,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 0, 0, 0)
             addView(text("MARKET SNIPER", 13f, PALE, true))
-            addView(text("STANDOFF 2  •  ASSISTANT", 9f, MUTED))
+            addView(text("STANDOFF 2  •  MARKET SNIPER", 9f, MUTED))
         }
         addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(TextView(this@MainActivity).apply {
@@ -172,7 +172,7 @@ class MainActivity : Activity() {
             intArrayOf(Color.rgb(78, 13, 34), Color.rgb(35, 12, 21)),
             RED, 18
         )
-        addView(eyebrow("✦  AUTOMATIC MARKET ASSISTANT"))
+        addView(eyebrow("✦  AUTOMATIC MARKET SNIPER"))
         addView(text("MARKET\nSNIPER", 30f, PALE, true).apply {
             letterSpacing = 0.06f
             setPadding(0, 8, 0, 3)
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
         addView(styledButton("▶   ЗАПУСТИТЬ СКАНИРОВАНИЕ", true).apply {
             setOnClickListener { beginCaptureSetup() }
         }, params(top = 16))
-        addView(text("STANDOFF 2  /  MARKET ASSISTANT", 9f, Color.rgb(235, 150, 171)).apply {
+        addView(text("STANDOFF 2  /  MARKET SNIPER", 9f, Color.rgb(235, 150, 171)).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, 0)
         })
