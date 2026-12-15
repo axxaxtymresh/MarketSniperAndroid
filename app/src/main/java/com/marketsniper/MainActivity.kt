@@ -433,7 +433,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     when (index) {
                         0 -> beginCaptureSetup()
-                        1 -> openAccessibilitySettings()
+                        1 -> Toast.makeText(this@MainActivity, "Автонажатие пока не подключено. Настройки Android повторно открывать не нужно.", Toast.LENGTH_LONG).show()
                         2 -> {
                             Toast.makeText(this@MainActivity, "Калькулятор заявки ниже", Toast.LENGTH_SHORT).show()
                             if (::mainScrollView.isInitialized && ::calculatorSection.isInitialized) {
@@ -478,7 +478,7 @@ class MainActivity : Activity() {
                     when (index) {
                         0 -> { /* Already on the home screen. */ }
                         1 -> beginCaptureSetup()
-                        2 -> openAccessibilitySettings()
+                        2 -> Toast.makeText(this@MainActivity, "Автонажатие пока не подключено. Панель распознаёт экран, но пока не нажимает кнопки рынка.", Toast.LENGTH_LONG).show()
                         3 -> openAppSettings()
                     }
                 }
