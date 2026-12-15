@@ -1,74 +1,59 @@
-
 package com.marketsniper
 
-data class MarketRequest(
-    val id: String,
-    val itemName: String,
-    val price: Long,
-    val observedAtMillis: Long
-)
+import java.math.BigDecimal
+import java.math.RoundingMode
 
-data class SniperDecision(
-    val request: MarketRequest,
-    val suggestedPrice: Long?,
-    val reason: String,
-    val isNewRequest: Boolean
-)
+/**
+ * Price values are stored as integer hundredths of gold:
+ * 1.23 gold = 123 cents. This avoids floating-point rounding.
+ */
+object MarketSniperEngine {
+    private const val STEP_CENTS = 1L
 
-class MarketSniperEngine(
-    private val priceStep: Long = 1L,
-    private val maxAgeMillis: Long = 30_000L
-) {
-    private val seen = mutableSetOf<String>()
+    fun parsePriceCents(raw: String): Long? {
+        val normalized = raw.trim()
+            .replace(" ", "")
+            .replace(',', '.')
+            .replace(Regex("[^0-9.]"), "")
+        if (normalized.isBlank()) return null
 
-    fun evaluate(
-        request: MarketRequest,
-        lowestListingPrice: Long,
-        now: Long
-    ): SniperDecision {
-        if (request.id.isBlank() || request.itemName.isBlank()) {
-            return SniperDecision(request, null, "Некорректная заявка", false)
+        return try {
+            BigDecimal(normalized)
+                .setScale(2, RoundingMode.HALF_UP)
+                .movePointRight(2)
+                .longValueExact()
+        } catch (_: Exception) {
+            null
         }
-
-        if (!seen.add(request.id)) {
-            return SniperDecision(request, null, "Уже обработана", false)
-        }
-
-        if (request.price <= 0 || lowestListingPrice <= 0) {
-            return SniperDecision(request, null, "Некорректная цена", true)
-        }
-
-        if (now < request.observedAtMillis ||
-            now - request.observedAtMillis > maxAgeMillis
-        ) {
-            return SniperDecision(request, null, "Заявка устарела", true)
-        }
-
-        val limit = lowestListingPrice - 1
-
-        if (request.price >= limit) {
-            return SniperDecision(
-                request, null, "Нет безопасного диапазона", true
-            )
-        }
-
-        val nextPrice = request.price + priceStep
-
-        if (nextPrice <= request.price || nextPrice > limit) {
-            return SniperDecision(
-                request, null, "Достигнут ценовой предел", true
-            )
-        }
-
-        return SniperDecision(
-            request,
-            nextPrice,
-            "Новая заявка обнаружена",
-            true
-        )
     }
 
-    fun reset() {
-        seen.clear()
+    fun formatPrice(cents: Long): String =
+        BigDecimal.valueOf(cents, 2).setScale(2).toPlainString()
+
+    /**
+     * Mirrors the PC script: trigger only when the observed price rises
+     * by more than 0.01 gold compared with the previous OCR reading.
+     */
+    fun isPriceIncrease(previousCents: Long?, currentCents: Long): Boolean =
+        previousCents != null && currentCents - previousCents > STEP_CENTS
+
+    /**
+     * Mirrors the original Python calculation exactly:
+     * candidate = input price - 0.01
+     * if current price < candidate, use current price + 0.01;
+     * otherwise use candidate.
+     */
+    fun calculateCounterPriceCents(
+        currentRequestPriceCents: Long,
+        inputPriceCents: Long
+    ): Long? {
+        if (currentRequestPriceCents <= 0L || inputPriceCents <= 3L) return null
+
+        val candidate = inputPriceCents - STEP_CENTS
+        return if (currentRequestPriceCents < candidate) {
+            currentRequestPriceCents + STEP_CENTS
+        } else {
+            candidate
+        }
     }
 }
