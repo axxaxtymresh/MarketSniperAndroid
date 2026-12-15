@@ -225,7 +225,7 @@ class MainActivity : Activity() {
         }, params(top = dp(5), bottom = dp(10)))
 
         addView(text("КАЛИБРОВКА РЫНКА", 11f, RED, true), params(bottom = dp(4)))
-        addView(text("Нажми «Отметить на экране», сразу переключись в Standoff 2. Через 4 секунды коснись нужного элемента — координаты определятся сами.", 10f, MUTED).apply {
+        addView(text("Сначала открой рынок Standoff 2 и оставь нужную кнопку видимой. Нажми «ОТМЕТИТЬ», сразу вернись в игру. Через 4 секунды появится затемнение: коснись центра нужного элемента. Игра это касание НЕ получит — оно только запишет точку.", 10f, MUTED).apply {
             setLineSpacing(dp(2).toFloat(), 1f)
         }, params(bottom = dp(7)))
 
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
         addCalibrationPoint("Кнопка выставления заявки", "place_bid")
         addCalibrationPoint("Кнопка отмены заявки", "cancel_bid")
 
-        addView(styledButton("СОХРАНИТЬ КООРДИНАТЫ", true).apply {
+        addView(styledButton("3 · ПРОВЕРИТЬ, ЧТО ВСЕ 3 ТОЧКИ СОХРАНЕНЫ", true).apply {
             setOnClickListener { saveCalibration() }
         }, params(top = dp(8), bottom = dp(5)))
         addView(text("Пока это только калибровка и тест точек. Покупка и отмена автоматически не запускаются.", 10f, MUTED).apply {
@@ -270,18 +270,19 @@ class MainActivity : Activity() {
         calibrationInputs[key] = x to y
         fields.addView(x, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
         fields.addView(y, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
+        pair.addView(text("КООРДИНАТЫ ЭКРАНА · ПИКСЕЛИ", 9f, MUTED), params(bottom = dp(3)))
         pair.addView(fields)
-        pair.addView(styledButton("ОТМЕТИТЬ НА ЭКРАНЕ", true).apply {
+        pair.addView(styledButton("1 · ОТМЕТИТЬ ЭТУ ТОЧКУ", true).apply {
             setOnClickListener { requestCoordinateCapture(key, label) }
         }, params(top = dp(5)))
-        pair.addView(styledButton("ПРОВЕРИТЬ КАСАНИЕ", false).apply {
+        pair.addView(styledButton("2 · ПОКАЗАТЬ, ГДЕ ЭТА ТОЧКА", false).apply {
             setOnClickListener {
                 val px = x.text.toString().toFloatOrNull()
                 val py = y.text.toString().toFloatOrNull()
                 if (px == null || py == null) {
                     Toast.makeText(this@MainActivity, "Сначала отметь точку на экране", Toast.LENGTH_SHORT).show()
                 } else {
-                    sendCalibratedTap(px, py, label)
+                    showCalibrationPoint(px, py, label)
                 }
             }
         }, params(top = dp(4)))
@@ -325,37 +326,54 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Координаты калибровки сохранены", Toast.LENGTH_SHORT).show()
     }
 
-    private fun sendCalibratedTap(x: Float, y: Float, label: String) {
+    private fun showCalibrationPoint(x: Float, y: Float, label: String) {
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Разреши отображение поверх других окон", Toast.LENGTH_LONG).show()
+            return
+        }
         val metrics = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
         if (x < 0f || y < 0f || x >= metrics.widthPixels || y >= metrics.heightPixels) {
-            Toast.makeText(this, "Координаты вне экрана", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Точка вне экрана — отметь её заново", Toast.LENGTH_LONG).show()
             return
         }
-        val component = android.content.ComponentName(this, MarketSniperAccessibilityService::class.java).flattenToString()
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        if (!enabled.split(':').any { it.equals(component, ignoreCase = true) }) {
-            Toast.makeText(this, "Сначала включи Market Sniper в специальных возможностях", Toast.LENGTH_LONG).show()
-            openAccessibilitySettings()
-            return
-        }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Проверка касания")
-            .setMessage("Это будет настоящее касание в игре по точке «$label». Для кнопок выставления и отмены оно может выполнить торговое действие. После подтверждения у тебя будет 4 секунды переключиться в Standoff 2. Продолжить?")
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Продолжить") { _, _ ->
-                Toast.makeText(this, "Переключись в игру — касание через 4 секунды", Toast.LENGTH_LONG).show()
-                Handler(Looper.getMainLooper()).postDelayed({
-                    sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_TAP).setPackage(packageName).apply {
-                        putExtra(MarketSniperAccessibilityService.EXTRA_X, x)
-                        putExtra(MarketSniperAccessibilityService.EXTRA_Y, y)
-                        putExtra(MarketSniperAccessibilityService.EXTRA_DURATION, 70L)
-                    })
-                    captureStatus.text = "●  ТЕСТОВОЕ КАСАНИЕ: $label"
-                }, 4_000L)
+        val wm = getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+        val marker = TextView(this).apply {
+            text = "●"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(RED)
+                setStroke(dp(3), Color.WHITE)
             }
-            .show()
+            elevation = dp(8).toFloat()
+        }
+        val markerSize = dp(48)
+        val params = android.view.WindowManager.LayoutParams(
+            markerSize, markerSize,
+            if (Build.VERSION.SDK_INT >= 26) android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else @Suppress("DEPRECATION") android.view.WindowManager.LayoutParams.TYPE_PHONE,
+            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            android.graphics.PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            this.x = x.toInt() - markerSize / 2
+            this.y = y.toInt() - markerSize / 2
+        }
+        try {
+            wm.addView(marker, params)
+            Toast.makeText(this, "Красная метка показывает сохранённую точку: $label. Нажатия в игре не будет.", Toast.LENGTH_LONG).show()
+            Handler(Looper.getMainLooper()).postDelayed({
+                try { wm.removeView(marker) } catch (_: Exception) { }
+            }, 1_800L)
+        } catch (error: Exception) {
+            Toast.makeText(this, "Не удалось показать точку: ${error.localizedMessage ?: "ошибка"}", Toast.LENGTH_LONG).show()
+        }
     }
     private fun calculatorCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
