@@ -1,13 +1,18 @@
+
 package com.marketsniper
 
 import android.app.Activity
 import android.os.Bundle
+import android.graphics.Color
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.graphics.Color
 
 class MainActivity : Activity() {
+
+    private var monitoring = false
+    private lateinit var status: TextView
+    private lateinit var button: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,15 +27,15 @@ class MainActivity : Activity() {
         title.textSize = 26f
         title.setTextColor(Color.WHITE)
 
-        val status = TextView(this)
-        status.text = "Мониторинг рынка не запущен"
-        status.textSize = 16f
+        status = TextView(this)
+        status.textSize = 18f
         status.setTextColor(Color.GREEN)
 
-        val button = Button(this)
-        button.text = "ЗАПУСТИТЬ МОНИТОРИНГ"
+        button = Button(this)
+
         button.setOnClickListener {
-            status.text = "Прототип запущен"
+            monitoring = !monitoring
+            updateStatus()
         }
 
         layout.addView(title)
@@ -38,5 +43,18 @@ class MainActivity : Activity() {
         layout.addView(button)
 
         setContentView(layout)
+
+        updateStatus()
+    }
+
+    private fun updateStatus() {
+        if (monitoring) {
+            status.text = "Мониторинг включён"
+            button.text = "ОСТАНОВИТЬ МОНИТОРИНГ"
+        } else {
+            status.text = "Мониторинг выключен"
+            button.text = "ЗАПУСТИТЬ МОНИТОРИНГ"
+        }
     }
 }
+
