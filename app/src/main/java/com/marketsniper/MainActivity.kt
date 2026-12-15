@@ -220,7 +220,7 @@ class MainActivity : Activity() {
         }, params(top = dp(5), bottom = dp(10)))
 
         addView(text("КАЛИБРОВКА РЫНКА", 11f, RED, true), params(bottom = dp(4)))
-        addView(text("Нажми «Отметить на экране» и коснись нужного элемента в игре — координаты определятся сами.", 10f, MUTED).apply {
+        addView(text("Нажми «Отметить на экране», сразу переключись в Standoff 2. Через 4 секунды коснись нужного элемента — координаты определятся сами.", 10f, MUTED).apply {
             setLineSpacing(dp(2).toFloat(), 1f)
         }, params(bottom = dp(7)))
 
