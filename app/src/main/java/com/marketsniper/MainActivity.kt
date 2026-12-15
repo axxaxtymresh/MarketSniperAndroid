@@ -42,6 +42,22 @@ class MainActivity : Activity() {
     private lateinit var result: TextView
     private lateinit var captureStatus: TextView
     private val calibrationInputs = linkedMapOf<String, Pair<EditText, EditText>>()
+    private var calibrationReceiverRegistered = false
+    private val calibrationResultReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val key = intent?.getStringExtra(ScreenCaptureOcrService.EXTRA_CALIBRATION_KEY) ?: return
+            val x = intent.getIntExtra(ScreenCaptureOcrService.EXTRA_CALIBRATION_X, -1)
+            val y = intent.getIntExtra(ScreenCaptureOcrService.EXTRA_CALIBRATION_Y, -1)
+            if (x < 0 || y < 0) return
+            getSharedPreferences("market_calibration", Context.MODE_PRIVATE).edit()
+                .putInt(key + "_x", x).putInt(key + "_y", y).apply()
+            calibrationInputs[key]?.let { pair ->
+                pair.first.setText(x.toString())
+                pair.second.setText(y.toString())
+            }
+            Toast.makeText(this@MainActivity, "Точка сохранена: X=$x, Y=$y", Toast.LENGTH_SHORT).show()
+        }
+    }
     private var waitingForOverlayPermission = false
     private var resultReceiverRegistered = false
     private val accessibilityResultReceiver = object : BroadcastReceiver() {
@@ -109,6 +125,10 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { setMargins(dp(12), dp(5), dp(12), dp(8)) })
         setContentView(page)
+        val calibrationFilter = IntentFilter(ScreenCaptureOcrService.ACTION_CALIBRATION_RESULT)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(calibrationResultReceiver, calibrationFilter, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(calibrationResultReceiver, calibrationFilter)
+        calibrationReceiverRegistered = true
     }
 
     private fun topBar(): View = LinearLayout(this).apply {
@@ -523,6 +543,13 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onDestroy() {
+        if (calibrationReceiverRegistered) {
+            unregisterReceiver(calibrationResultReceiver)
+            calibrationReceiverRegistered = false
+        }
+        super.onDestroy()
+    }
     override fun onPause() {
         if (resultReceiverRegistered) {
             unregisterReceiver(accessibilityResultReceiver)
