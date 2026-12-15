@@ -234,15 +234,17 @@ class MainActivity : Activity() {
         )
         items.forEachIndexed { index, item ->
             val tile = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(8), dp(13), dp(8), dp(13))
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(9), dp(13), dp(6), dp(13))
                 background = shape(CARD, LINE, 17)
-                addView(text(item.first, 21f, RED, true))
-                addView(text(item.second, 9f, PALE, true).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(0, 5, 0, 0)
-                })
+                addView(text(item.first, 19f, RED, true), LinearLayout.LayoutParams(
+                    dp(23), ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+                addView(text(item.second.replace("\n", " "), 8f, PALE, true).apply {
+                    maxLines = 1
+                    isSingleLine = true
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             }
             addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 if (index > 0) leftMargin = 8
