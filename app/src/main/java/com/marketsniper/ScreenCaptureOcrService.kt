@@ -59,6 +59,8 @@ class ScreenCaptureOcrService : Service() {
     private var screenWidth = 0
     private var screenHeight = 0
     private var screenDensity = 0
+    private var previousBuyRequestCents: Long? = null
+    private var lastSignalKey: String? = null
 
     private lateinit var windowManager: WindowManager
     private var overlayRoot: LinearLayout? = null
@@ -336,30 +338,50 @@ class ScreenCaptureOcrService : Service() {
             recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener { result ->
                     val allText = result.text
-                    val pricePattern = Regex("(?<![0-9])([0-9]{1,7}[.,][0-9]{2})(?![0-9])")
-                    // Extract values line-by-line so each detected price is shown as a separate item.
-                    val prices = result.textBlocks
-                        .flatMap { block -> block.lines }
-                        .flatMap { line ->
-                            pricePattern.findAll(line.text).map { match ->
-                                match.groupValues[1].replace(',', '.')
-                            }.toList()
-                        }
-                        .distinct()
-                        .take(5)
+                    val lines = result.textBlocks.flatMap { it.lines }.map { it.text }
+                    val observations = MarketSniperOcrParser.parseLines(lines)
+                    val buy = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.BUY_REQUEST }
+                    val sell = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.SELL_LOT }
+                    val buyCents = buy?.cents
+                    val sellCents = sell?.cents
+                    val candidate = if (buyCents != null && sellCents != null) {
+                        MarketSniperEngine.calculateSnipingBidCents(
+                            previousBuyRequestCents, buyCents, sellCents, minJumpCents = 2L
+                        )
+                    } else null
+                    val signalKey = if (candidate != null) "$buyCents:$sellCents:$candidate" else null
                     val message = when {
-                        prices.isNotEmpty() -> buildString {
-                            append("НАЙДЕНО ЦЕН: ${prices.size}")
-                            prices.forEachIndexed { index, price ->
-                                append("\n")
-                                append(String.format(java.util.Locale.US, "%02d  %s", index + 1, price))
-                            }
+                        candidate != null -> buildString {
+                            append("ВОЗМОЖНОЕ ОКНО ПЕРЕХВАТА")
+                            append("\\nЗапрос: ${MarketSniperEngine.formatPrice(buyCents!!)}")
+                            append("\\nЛот: ${MarketSniperEngine.formatPrice(sellCents!!)}")
+                            append("\\nРасчёт ставки: ${MarketSniperEngine.formatPrice(candidate)}")
+                            append("\\nТолько сигнал — заявка не отправлена")
                         }
-                        allText.isNotBlank() -> "Текст найден, цены не распознаны\n" +
-                            allText.replace("\n", " ").take(90)
+                        observations.isNotEmpty() -> buildString {
+                            append("РАСПОЗНАНО ЦЕН: ${observations.size}")
+                            observations.distinctBy { it.cents }.take(6).forEach { item ->
+                                append("\\n")
+                                val tag = when (item.role) {
+                                    MarketSniperOcrParser.Role.BUY_REQUEST -> "ЗАПРОС"
+                                    MarketSniperOcrParser.Role.SELL_LOT -> "ЛОТ"
+                                    MarketSniperOcrParser.Role.OTHER -> "ЦЕНА"
+                                }
+                                append("$tag  ${MarketSniperEngine.formatPrice(item.cents)}")
+                            }
+                            if (buy == null || sell == null) append("\\nНе удалось уверенно определить тип цены")
+                        }
+                        allText.isNotBlank() -> "Текст найден, цены не распознаны\\n" + allText.replace("\\n", " ").take(110)
                         else -> "Экран захвачен • текст не найден"
                     }
-                    updateStatus(message)
+                    if (signalKey != null && signalKey != lastSignalKey) {
+                        lastSignalKey = signalKey
+                        updateStatus(message)
+                    } else if (signalKey == null) {
+                        lastSignalKey = null
+                        updateStatus(message)
+                    }
+                    if (buyCents != null) previousBuyRequestCents = buyCents
                 }
                 .addOnFailureListener { error ->
                     updateStatus("Ошибка OCR: ${error.localizedMessage ?: "unknown"}")
