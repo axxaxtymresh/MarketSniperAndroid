@@ -248,6 +248,70 @@ class ScreenCaptureOcrService : Service() {
             gravity = Gravity.CENTER
             letterSpacing = 0.06f
         }
+        val sizeControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val narrower = panelButton("УЖЕ", Color.rgb(75, 13, 33), Color.rgb(130, 37, 61)) {
+            overlayParams?.let { params ->
+                params.width = (params.width - dp(28)).coerceAtLeast(dp(220))
+                windowManager.updateViewLayout(panel, params)
+            }
+        }
+        val wider = panelButton("ШИРЕ", Color.rgb(75, 13, 33), Color.rgb(130, 37, 61)) {
+            overlayParams?.let { params ->
+                params.width = (params.width + dp(28)).coerceAtMost(screenWidth - dp(24))
+                windowManager.updateViewLayout(panel, params)
+            }
+        }
+        val resetSize = panelButton("СБРОС", Color.rgb(75, 13, 33), Color.rgb(130, 37, 61)) {
+            overlayParams?.let { params ->
+                params.width = dp(330).coerceAtMost(screenWidth - dp(24))
+                params.height = WindowManager.LayoutParams.WRAP_CONTENT
+                windowManager.updateViewLayout(panel, params)
+            }
+        }
+        sizeControls.addView(narrower, LinearLayout.LayoutParams(0, dp(34), 1f).apply { rightMargin = dp(5) })
+        sizeControls.addView(wider, LinearLayout.LayoutParams(0, dp(34), 1f).apply { rightMargin = dp(5) })
+        sizeControls.addView(resetSize, LinearLayout.LayoutParams(0, dp(34), 1f))
+        val resizeGrip = panelText("↘ РАЗМЕР", 9f, Color.rgb(255, 190, 205), true).apply {
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(7), dp(3), dp(2))
+            setOnTouchListener(object : View.OnTouchListener {
+                private var startX = 0f
+                private var startY = 0f
+                private var startWidth = 0
+                private var startHeight = 0
+                override fun onTouch(view: View, event: MotionEvent): Boolean {
+                    val params = overlayParams ?: return false
+                    when (event.action) {
+                        MotionEvent.ACTION_DOWN -> {
+                            startX = event.rawX
+                            startY = event.rawY
+                            startWidth = params.width
+                            startHeight = if (params.height > 0) params.height else panel.height
+                            return true
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            params.width = (startWidth + (event.rawX - startX).toInt())
+                                .coerceIn(dp(220), screenWidth - dp(24))
+                            params.height = (startHeight + (event.rawY - startY).toInt())
+                                .coerceIn(dp(115), screenHeight - dp(150))
+                            windowManager.updateViewLayout(panel, params)
+                            return true
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
+                    }
+                    return true
+                }
+            })
+        }
+        val resizeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(sizeControls, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(resizeGrip, LinearLayout.LayoutParams(-2, dp(34)))
+        }
 
         panel.addView(header)
         panel.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply {
@@ -263,6 +327,9 @@ class ScreenCaptureOcrService : Service() {
         }
         overlayDetails = details
         panel.addView(details)
+        panel.addView(resizeRow, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(7)
+        })
 
         val params = WindowManager.LayoutParams(
             dp(330),
