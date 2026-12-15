@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.graphics.Color
 import android.view.ViewGroup
 import android.widget.Button
@@ -23,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var fieldPriceInput: EditText
     private lateinit var result: TextView
     private lateinit var captureStatus: TextView
+    private var waitingForOverlayPermission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,8 +49,8 @@ class MainActivity : Activity() {
         }
 
         val startCaptureButton = Button(this).apply {
-            text = "ЗАПУСТИТЬ ЗАХВАТ ЭКРАНА И OCR"
-            setOnClickListener { requestScreenCapture() }
+            text = "ЗАПУСТИТЬ OCR И ПЛАВАЮЩУЮ ПАНЕЛЬ"
+            setOnClickListener { beginCaptureSetup() }
         }
 
         val stopCaptureButton = Button(this).apply {
@@ -72,7 +75,7 @@ class MainActivity : Activity() {
         }
 
         val note = TextView(this).apply {
-            text = "OCR читает весь экран и показывает найденные цены в уведомлении. Координаты нужной области пока не настроены; автоматических нажатий нет."
+            text = "Плавающая панель работает поверх игры. OCR пока анализирует весь экран; автоматических нажатий и перебивания заявок ещё нет."
             textSize = 14f
             setTextColor(Color.LTGRAY)
         }
@@ -88,6 +91,31 @@ class MainActivity : Activity() {
         layout.addView(note)
 
         setContentView(layout)
+    }
+
+    private fun beginCaptureSetup() {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            waitingForOverlayPermission = true
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            return
+        }
+        requestScreenCapture()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (waitingForOverlayPermission) {
+            waitingForOverlayPermission = false
+            if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
+                requestScreenCapture()
+            } else {
+                captureStatus.text = "Разрешение на плавающую панель не выдано"
+            }
+        }
     }
 
     private fun requestScreenCapture() {
@@ -115,7 +143,7 @@ class MainActivity : Activity() {
         } else {
             startService(serviceIntent)
         }
-        captureStatus.text = "Захват запускается — смотри уведомление"
+        captureStatus.text = "OCR запущен — панель появится поверх игры"
     }
 
     private fun createInput(hintText: String): EditText =
@@ -133,12 +161,8 @@ class MainActivity : Activity() {
         }
 
     private fun calculate() {
-        val current = MarketSniperEngine.parsePriceCents(
-            currentPriceInput.text.toString()
-        )
-        val field = MarketSniperEngine.parsePriceCents(
-            fieldPriceInput.text.toString()
-        )
+        val current = MarketSniperEngine.parsePriceCents(currentPriceInput.text.toString())
+        val field = MarketSniperEngine.parsePriceCents(fieldPriceInput.text.toString())
 
         if (current == null || field == null) {
             result.text = "Введи обе цены в формате 1.25"
