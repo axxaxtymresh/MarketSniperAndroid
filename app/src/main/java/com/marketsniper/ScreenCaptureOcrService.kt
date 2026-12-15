@@ -566,6 +566,8 @@ class ScreenCaptureOcrService : Service() {
                 val y = event.rawY.toInt()
                 try { windowManager.removeView(overlay) } catch (_: Exception) { }
                 calibrationOverlay = null
+                getSharedPreferences("market_calibration", MODE_PRIVATE).edit()
+                    .putInt(key + "_x", x).putInt(key + "_y", y).apply()
                 sendBroadcast(Intent(ACTION_CALIBRATION_RESULT).setPackage(packageName).apply {
                     putExtra(EXTRA_CALIBRATION_KEY, key)
                     putExtra(EXTRA_CALIBRATION_X, x)
