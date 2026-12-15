@@ -23,6 +23,8 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
+import android.content.ComponentName
 import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.ViewGroup
@@ -285,11 +287,22 @@ class ScreenCaptureOcrService : Service() {
         val calibrationTitle = panelText("АВТОМАТИЧЕСКИЙ ПЕРЕХВАТ", 9f, Color.rgb(255, 190, 205), true)
         val calibrationHint = panelText("Ищем поле цены и кнопки через Android. Координаты не используются.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
         overlayCalibrationStatus = panelText("Ожидаю данные специальных возможностей…", 9f, Color.rgb(255, 222, 231)).apply { setPadding(0, dp(7), 0, 0); maxLines = 7 }
-        val autoToggle = panelButton("ПЕРЕКЛЮЧИТЬ АВТОПЕРЕХВАТ", Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) {
+        val autoToggle = panelButton("ВКЛЮЧИТЬ АВТОПЕРЕХВАТ", Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) {
             val prefs = getSharedPreferences("market_runtime", MODE_PRIVATE)
-            val enabled = !prefs.getBoolean("auto_enabled", false)
-            prefs.edit().putBoolean("auto_enabled", enabled).apply()
-            updateStatus(if (enabled) "Автоперехват включён • ожидаю сигнал рынка" else "Автоперехват выключен")
+            if (!isAccessibilityAutomationEnabled()) {
+                prefs.edit().putBoolean("auto_enabled", false).apply()
+                overlayCalibrationStatus?.text = "СЛУЖБА НЕ ВКЛЮЧЕНА. Открой настройки Android → Специальные возможности → Market Sniper и включи службу. Затем вернись в игру."
+            } else {
+                val enabled = !prefs.getBoolean("auto_enabled", false)
+                prefs.edit().putBoolean("auto_enabled", enabled).apply()
+                autoToggle.text = if (enabled) "ВЫКЛЮЧИТЬ АВТОПЕРЕХВАТ" else "ВКЛЮЧИТЬ АВТОПЕРЕХВАТ"
+                overlayCalibrationStatus?.text = if (enabled) {
+                    "АВТОПЕРЕХВАТ ВКЛЮЧЁН. Открой рынок Standoff 2. Жду ценовой сигнал OCR."
+                } else {
+                    "Автоперехват выключен."
+                }
+                if (enabled) sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_SCAN).setPackage(packageName))
+            }
         }
         val automationNotice = panelText("Автоввод сработает только при однозначно найденном поле и кнопке. Не включай, если открыт не рынок.", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
         val footer = panelText("OCR SCANNER     ◆     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
@@ -537,7 +550,9 @@ class ScreenCaptureOcrService : Service() {
                             append("\nЗапрос: ${MarketSniperEngine.formatPrice(buyCents!!)}")
                             append("\nЛот: ${MarketSniperEngine.formatPrice(sellCents!!)}")
                             append("\nРасчёт ставки: ${MarketSniperEngine.formatPrice(candidate)}")
-                            append("\nТолько сигнал — заявка не отправлена")
+                            append(if (getSharedPreferences("market_runtime", MODE_PRIVATE).getBoolean("auto_enabled", false))
+                                "\nАвтоперехват включён • передаю сигнал службе"
+                            else "\nСигнал найден • автоперехват выключен")
                         }
                         observations.isNotEmpty() -> buildString {
                             append("РАСПОЗНАНО ЦЕН: ${observations.size}")
@@ -649,6 +664,14 @@ class ScreenCaptureOcrService : Service() {
             sendCalibrationStatus("Ошибка калибровки: ${error.message ?: "unknown"}")
         }
     }
+    private fun isAccessibilityAutomationEnabled(): Boolean {
+        val enabledServices = Settings.Secure.getString(
+            contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        val expected = ComponentName(this, MarketSniperAccessibilityService::class.java).flattenToString()
+        return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
+    }
+
     private fun updateStatus(message: String) {
         overlayStatus?.post { overlayStatus?.text = message }
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(message))
