@@ -224,7 +224,7 @@ class ScreenCaptureOcrService : Service() {
             orientation = LinearLayout.VERTICAL
         }
         brand.addView(panelText("✦ MARKET SNIPER", 13f, Color.rgb(255, 75, 111), true))
-        brand.addView(panelText("STANDOFF 2  •  PRICE ASSISTANT", 8f, Color.rgb(203, 151, 166)))
+        brand.addView(panelText("STANDOFF 2  •  MARKET SNIPER", 8f, Color.rgb(203, 151, 166)))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
         val live = panelText("● LIVE", 9f, Color.rgb(255, 190, 205), true).apply {
