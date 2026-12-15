@@ -156,9 +156,9 @@ class ScreenCaptureOcrService : Service() {
             orientation = LinearLayout.VERTICAL
             setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
             background = GradientDrawable().apply {
-                setColor(Color.rgb(24, 27, 36))
+                setColor(Color.rgb(30, 7, 15))
                 cornerRadius = 14 * density
-                setStroke((1 * density).toInt(), Color.rgb(90, 150, 210))
+                setStroke((1 * density).toInt(), Color.rgb(210, 28, 62))
             }
         }
         val header = LinearLayout(this).apply {
@@ -167,18 +167,24 @@ class ScreenCaptureOcrService : Service() {
         }
         val title = TextView(this).apply {
             text = "MARKET SNIPER"
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(245, 45, 80))
             textSize = 14f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            letterSpacing = 0.08f
             setPadding(0, 0, (12 * density).toInt(), 0)
         }
         val collapseButton = Button(this).apply {
             text = "—"
             textSize = 12f
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { setColor(Color.rgb(95, 12, 35)); cornerRadius = 8 * density }
             setOnClickListener { toggleCollapsed() }
         }
         val stopButton = Button(this).apply {
             text = "STOP"
             textSize = 11f
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { setColor(Color.rgb(174, 13, 48)); cornerRadius = 8 * density }
             setOnClickListener { stopSelf() }
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
@@ -187,7 +193,7 @@ class ScreenCaptureOcrService : Service() {
 
         overlayStatus = TextView(this).apply {
             text = "Подключение OCR…"
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(255, 220, 228))
             textSize = 12f
             maxLines = 3
             setPadding(0, (6 * density).toInt(), 0, 0)
