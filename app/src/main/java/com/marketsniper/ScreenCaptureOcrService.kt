@@ -343,7 +343,9 @@ class ScreenCaptureOcrService : Service() {
             y = dp(100)
         }
 
-        header.setOnTouchListener(object : View.OnTouchListener {
+
+
+        brand.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
             private var startY = 0
             private var touchX = 0f
