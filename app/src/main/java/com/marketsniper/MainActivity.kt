@@ -53,6 +53,11 @@ class MainActivity : Activity() {
             setOnClickListener { beginCaptureSetup() }
         }
 
+        val accessibilityButton = Button(this).apply {
+            text = "ВКЛЮЧИТЬ СЛУЖБУ АВТОНАЖАТИЙ"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+
         val stopCaptureButton = Button(this).apply {
             text = "ОСТАНОВИТЬ ЗАХВАТ"
             setOnClickListener {
@@ -75,7 +80,7 @@ class MainActivity : Activity() {
         }
 
         val note = TextView(this).apply {
-            text = "Плавающая панель работает поверх игры. OCR пока анализирует весь экран; автоматических нажатий и перебивания заявок ещё нет."
+            text = "Плавающая панель работает поверх игры. OCR пока анализирует весь экран. Служба автонажатий добавлена, но автоматический перебив будет включён только после калибровки областей и проверки координат."
             textSize = 14f
             setTextColor(Color.LTGRAY)
         }
@@ -83,7 +88,7 @@ class MainActivity : Activity() {
         layout.addView(title)
         layout.addView(captureStatus)
         layout.addView(startCaptureButton)
-        layout.addView(stopCaptureButton)
+        layout.addView(accessibilityButton)\n        layout.addView(stopCaptureButton)
         layout.addView(currentPriceInput)
         layout.addView(fieldPriceInput)
         layout.addView(calculateButton)
