@@ -178,13 +178,13 @@ class MainActivity : Activity() {
         background = shape(SURFACE, LINE, 19)
         addView(styledButton("ОТКРЫТЬ НАСТРОЙКИ АВТОНАЖАТИЙ", false).apply {
             setOnClickListener { openAccessibilitySettings() }
-        })
+        }, params(top = dp(5), bottom = dp(5)))
         addView(styledButton("ОСТАНОВИТЬ OCR И ПАНЕЛЬ", false).apply {
             setOnClickListener {
                 stopService(Intent(this@MainActivity, ScreenCaptureOcrService::class.java))
                 captureStatus.text = "●  ЗАХВАТ ЭКРАНА ОСТАНОВЛЕН"
             }
-        })
+        }, params(top = dp(5), bottom = dp(5)))
     }
 
     private fun calculatorCard(): View = LinearLayout(this).apply {
@@ -257,22 +257,23 @@ class MainActivity : Activity() {
     private fun bottomNavigation(): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(dp(8), dp(9), dp(8), dp(9))
+        setPadding(dp(8), dp(11), dp(8), dp(11))
         background = shape(SURFACE, LINE, 18)
         val tabs = listOf("⌂" to "ГЛАВНАЯ", "◎" to "СКАНЕР", "⌖" to "АВТО", "⚙" to "НАСТРОЙКИ")
         tabs.forEachIndexed { index, tab ->
             val item = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(2), dp(5), dp(2), dp(5))
-                addView(text(tab.first, 19f, if (index == 0) RED else MUTED, true).apply {
+                setPadding(dp(3), dp(7), dp(3), dp(7))
+                minimumHeight = dp(62)
+                addView(text(tab.first, 20f, if (index == 0) RED else MUTED, true).apply {
                     gravity = Gravity.CENTER
                 })
-                addView(text(tab.second, 7f, if (index == 0) PALE else MUTED, true).apply {
+                addView(text(tab.second, 8f, if (index == 0) PALE else MUTED, true).apply {
                     gravity = Gravity.CENTER
-                    maxLines = 1
-                    isSingleLine = true
-                    setPadding(0, dp(3), 0, 0)
+                    maxLines = 2
+                    setLineSpacing(dp(1).toFloat(), 1f)
+                    setPadding(0, dp(4), 0, 0)
                 })
                 isClickable = true
                 isFocusable = true
@@ -311,18 +312,19 @@ class MainActivity : Activity() {
 
     private fun styledButton(label: String, primary: Boolean) = Button(this).apply {
         text = label
-        textSize = 10f
+        textSize = 11f
         isAllCaps = false
         gravity = Gravity.CENTER
         maxLines = 2
+        setLineSpacing(dp(2).toFloat(), 1f)
         includeFontPadding = false
         minWidth = 0
         letterSpacing = 0.015f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(PALE)
         background = shape(if (primary) BURGUNDY else SURFACE, if (primary) RED else LINE, 14)
-        minHeight = dp(50)
-        setPadding(dp(10), dp(7), dp(10), dp(7))
+        minHeight = dp(56)
+        setPadding(dp(14), dp(11), dp(14), dp(11))
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
