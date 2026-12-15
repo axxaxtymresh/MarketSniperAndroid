@@ -200,7 +200,7 @@ class MainActivity : Activity() {
         }, params(top = dp(5), bottom = dp(10)))
 
         addView(text("КАЛИБРОВКА РЫНКА", 11f, RED, true), params(bottom = dp(4)))
-        addView(text("Укажи координаты элементов рынка на своём экране. Каждую точку можно проверить одиночным касанием.", 10f, MUTED).apply {
+        addView(text("Нажми «Отметить на экране» и коснись нужного элемента в игре — координаты определятся сами.", 10f, MUTED).apply {
             setLineSpacing(dp(2).toFloat(), 1f)
         }, params(bottom = dp(7)))
 
@@ -240,17 +240,20 @@ class MainActivity : Activity() {
         fields.addView(x, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
         fields.addView(y, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
         pair.addView(fields)
-        pair.addView(styledButton("ПРОВЕРИТЬ ЭТУ ТОЧКУ", false).apply {
+        pair.addView(styledButton("ОТМЕТИТЬ НА ЭКРАНЕ", true).apply {
+            setOnClickListener { requestCoordinateCapture(key, label) }
+        }, params(top = dp(5)))
+        pair.addView(styledButton("ПРОВЕРИТЬ КАСАНИЕ", false).apply {
             setOnClickListener {
                 val px = x.text.toString().toFloatOrNull()
                 val py = y.text.toString().toFloatOrNull()
                 if (px == null || py == null) {
-                    Toast.makeText(this@MainActivity, "Введи координаты X и Y", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Сначала отметь точку на экране", Toast.LENGTH_SHORT).show()
                 } else {
                     sendCalibratedTap(px, py, label)
                 }
             }
-        }, params(top = dp(5)))
+        }, params(top = dp(4)))
         addView(pair, params(bottom = dp(7)))
     }
 
