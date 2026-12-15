@@ -5,7 +5,7 @@ import java.math.RoundingMode
 
 /**
  * Parses visible marketplace price lines. A role is assigned only when the
- * same OCR line contains an explicit buy/sell label; ambiguous prices remain OTHER.
+ * same or nearby OCR line contains an explicit buy/sell label; ambiguous prices remain OTHER.
  */
 object MarketSniperOcrParser {
     enum class Role { BUY_REQUEST, SELL_LOT, OTHER }
@@ -19,7 +19,7 @@ object MarketSniperOcrParser {
 
     // Accept OCR spacing variants (regular, non-breaking and narrow spaces) in grouped prices.
     private val priceRegex = Regex(
-        "(?<![A-Za-z0-9])([0-9OQDIl|]{1,7}(?:[\\\\s\\\\u00A0\\\\u202F][0-9OQDIl|]{3})*(?:[.,][0-9OQDIl|]{2}))(?![A-Za-z0-9])"
+        "(?<![A-Za-z0-9])([0-9OQDIl|]{1,7}(?:[\\s\\u00A0\\u202F][0-9OQDIl|]{3})*(?:[.,][0-9OQDIl|]{2}))(?![A-Za-z0-9])"
     )
 
     fun parseLines(lines: List<String>): List<PriceObservation> {
@@ -66,7 +66,7 @@ object MarketSniperOcrParser {
             .replace('I', '1').replace('l', '1').replace('|', '1')
 
     private fun parseCents(value: String): Long? {
-        val compact = value.replace(Regex("[\\\\s\\\\u00A0\\\\u202F]"), "")
+        val compact = value.replace(Regex("[\\s\\u00A0\\u202F]"), "")
             .replace(',', '.')
         return try {
             BigDecimal(compact).setScale(2, RoundingMode.HALF_UP)
