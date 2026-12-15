@@ -471,7 +471,7 @@ class ScreenCaptureOcrService : Service() {
                             }
                             if (buy == null || sell == null) append("\nНе удалось уверенно определить тип цены")
                         }
-                        allText.isNotBlank() -> "ТЕКСТ НАЙДЕН, ЦЕНЫ НЕ ВЫДЕЛЕНЫ\\n" + allText.replace("\\n", " • ").take(180)
+                        allText.isNotBlank() -> "ТЕКСТ НАЙДЕН, ЦЕНЫ НЕ ВЫДЕЛЕНЫ\n" + allText.replace("\n", " • ").take(180)
                         else -> "Экран захвачен • текст не найден"
                     }
                     if (signalKey != null && signalKey != lastSignalKey) {
