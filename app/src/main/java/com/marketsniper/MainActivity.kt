@@ -354,8 +354,7 @@ class MainActivity : Activity() {
         val markerSize = dp(48)
         val params = android.view.WindowManager.LayoutParams(
             markerSize, markerSize,
-            if (Build.VERSION.SDK_INT >= 26) android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else @Suppress("DEPRECATION") android.view.WindowManager.LayoutParams.TYPE_PHONE,
+            android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
