@@ -64,6 +64,7 @@ class ScreenCaptureOcrService : Service() {
     private var overlayRoot: LinearLayout? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var overlayStatus: TextView? = null
+    private var overlayDetails: View? = null
     private var collapsed = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -251,10 +252,15 @@ class ScreenCaptureOcrService : Service() {
             topMargin = dp(10)
             bottomMargin = dp(9)
         })
-        panel.addView(statusBox)
-        panel.addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(9)
-        })
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(statusBox)
+            addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(9)
+            })
+        }
+        overlayDetails = details
+        panel.addView(details)
 
         val params = WindowManager.LayoutParams(
             dp(330),
@@ -300,14 +306,10 @@ class ScreenCaptureOcrService : Service() {
 
     private fun toggleCollapsed() {
         val panel = overlayRoot ?: return
-        if (collapsed) {
-            overlayStatus?.visibility = View.VISIBLE
-            (panel.getChildAt(0) as? LinearLayout)?.getChildAt(1)?.let { (it as? Button)?.text = "—" }
-        } else {
-            overlayStatus?.visibility = View.GONE
-            (panel.getChildAt(0) as? LinearLayout)?.getChildAt(1)?.let { (it as? Button)?.text = "+" }
-        }
         collapsed = !collapsed
+        overlayDetails?.visibility = if (collapsed) View.GONE else View.VISIBLE
+        val header = panel.getChildAt(0) as? LinearLayout
+        (header?.getChildAt(2) as? Button)?.text = if (collapsed) "+" else "−"
     }
 
     private fun imageToBitmap(image: Image): Bitmap {
