@@ -63,16 +63,16 @@ class MainActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 12, 18, 24)
+            setPadding(dp(18), dp(12), dp(18), dp(24))
         }
 
         content.addView(eyebrow("MARKETPLACE AUTOMATION"))
         content.addView(text("MARKET\nSNIPER", 34f, PALE, true).apply {
             letterSpacing = 0.025f
-            setPadding(0, 5, 0, 4)
+            setPadding(0, dp(5), 0, dp(4))
         })
         content.addView(text("Точность. Скорость. Контроль рынка.", 14f, MUTED).apply {
-            setPadding(0, 0, 0, 20)
+            setPadding(0, 0, 0, dp(20))
         })
 
         content.addView(heroCard(), params(bottom = 18))
@@ -102,7 +102,7 @@ class MainActivity : Activity() {
     private fun topBar(): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(20, 15, 20, 15)
+        setPadding(dp(20), dp(15), dp(20), dp(15))
         background = shape(SURFACE, LINE, 18)
         val mark = TextView(this@MainActivity).apply {
             text = "M."
@@ -130,7 +130,7 @@ class MainActivity : Activity() {
 
     private fun heroCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(18, 19, 18, 18)
+        setPadding(dp(18), dp(19), dp(18), dp(18))
         background = shape(
             intArrayOf(Color.rgb(78, 13, 34), Color.rgb(35, 12, 21)),
             RED, 18
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         })
         addView(text("╱╲   ✦   ╱╲", 26f, Color.rgb(255, 116, 148), true).apply {
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 5)
+            setPadding(0, dp(8), 0, dp(5))
         })
         addView(text("PRECISION  •  SPEED  •  CONTROL", 9f, Color.rgb(255, 169, 188), true).apply {
             gravity = Gravity.CENTER
@@ -156,17 +156,17 @@ class MainActivity : Activity() {
         }, params(top = 16))
         addView(text("STANDOFF 2  /  MARKET ASSISTANT", 9f, Color.rgb(235, 150, 171)).apply {
             gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 0)
+            setPadding(0, dp(10), 0, 0)
         })
     }
 
     private fun statusCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(15, 14, 15, 14)
+        setPadding(dp(15), dp(14), dp(15), dp(14))
         background = shape(CARD, LINE, 19)
         addView(eyebrow("SCREEN RECOGNITION"))
         captureStatus = text("●  ЗАХВАТ ЭКРАНА ВЫКЛЮЧЕН", 13f, Color.rgb(255, 126, 151), true).apply {
-            setPadding(0, 8, 0, 2)
+            setPadding(0, dp(8), 0, dp(2))
         }
         addView(captureStatus)
         addView(text("Разреши захват экрана и отображение поверх других окон.", 11f, MUTED))
@@ -174,7 +174,7 @@ class MainActivity : Activity() {
 
     private fun actionCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(15, 8, 15, 8)
+        setPadding(dp(15), dp(8), dp(15), dp(8))
         background = shape(SURFACE, LINE, 19)
         addView(styledButton("ОТКРЫТЬ НАСТРОЙКИ АВТОНАЖАТИЙ", false).apply {
             setOnClickListener { openAccessibilitySettings() }
@@ -189,11 +189,11 @@ class MainActivity : Activity() {
 
     private fun calculatorCard(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(15, 15, 15, 15)
+        setPadding(dp(15), dp(15), dp(15), dp(15))
         background = shape(CARD, LINE, 19)
         addView(text("Рассчитай цену перебивания заявки", 15f, PALE, true))
         addView(text("Введи значения для проверки формулы вручную.", 11f, MUTED).apply {
-            setPadding(0, 4, 0, 13)
+            setPadding(0, dp(4), 0, dp(13))
         })
         currentPriceInput = createInput("Текущая цена заявки · 1.25")
         fieldPriceInput = createInput("Цена из поля ввода · 1.40")
@@ -203,7 +203,7 @@ class MainActivity : Activity() {
             setOnClickListener { calculate() }
         })
         result = text("Результат появится здесь", 14f, PALE, true).apply {
-            setPadding(13, 14, 13, 14)
+            setPadding(dp(13), dp(14), dp(13), dp(14))
             background = shape(SURFACE, BURGUNDY, 15)
         }
         addView(result, params(top = 10))
@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         addView(text("ТЕКУЩИЕ ВОЗМОЖНОСТИ", 11f, RED, true))
         addView(text("• OCR распознаёт текст на всём экране\n• Плавающую панель можно перемещать поверх игры\n• Ручной расчёт использует формулу MarketSniper", 12f, PALE).apply {
             setLineSpacing(5f, 1f)
-            setPadding(0, 9, 0, 8)
+            setPadding(0, dp(9), 0, dp(8))
         })
         addView(text("Автоматический перебив заявок пока не подключён: сначала нужны калибровка областей OCR и проверка координат на устройстве.", 11f, MUTED).apply {
             setLineSpacing(3f, 1f)
@@ -236,7 +236,7 @@ class MainActivity : Activity() {
             val tile = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(8, 13, 8, 13)
+                setPadding(dp(8), dp(13), dp(8), dp(13))
                 background = shape(CARD, LINE, 17)
                 addView(text(item.first, 21f, RED, true))
                 addView(text(item.second, 9f, PALE, true).apply {
@@ -253,16 +253,19 @@ class MainActivity : Activity() {
     private fun bottomNavigation(): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(8, 9, 8, 9)
+        setPadding(dp(8), dp(9), dp(8), dp(9))
         background = shape(SURFACE, LINE, 18)
         val tabs = listOf("⌂" to "ГЛАВНАЯ", "◎" to "СКАНЕР", "⌖" to "АВТО", "⚙" to "НАСТРОЙКИ")
         tabs.forEachIndexed { index, tab ->
             val item = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                addView(text(tab.first, 19f, if (index == 0) RED else MUTED, true))
-                addView(text(tab.second, 8f, if (index == 0) PALE else MUTED, true).apply {
-                    setPadding(0, 3, 0, 0)
+                setPadding(dp(2), dp(7), dp(2), dp(7))
+                addView(text(tab.first, 17f, if (index == 0) RED else MUTED, true))
+                addView(text(tab.second, 7f, if (index == 0) PALE else MUTED, true).apply {
+                    maxLines = 1
+                    isSingleLine = true
+                    setPadding(dp(3), 0, 0, 0)
                 })
                 isClickable = true
                 isFocusable = true
@@ -294,20 +297,25 @@ class MainActivity : Activity() {
         TextView(this).apply {
             text = value
             textSize = size
+            includeFontPadding = false
             setTextColor(color)
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
 
     private fun styledButton(label: String, primary: Boolean) = Button(this).apply {
         text = label
-        textSize = 11f
+        textSize = 10f
         isAllCaps = false
-        letterSpacing = 0.035f
+        gravity = Gravity.CENTER
+        maxLines = 2
+        includeFontPadding = false
+        minWidth = 0
+        letterSpacing = 0.015f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(PALE)
         background = shape(if (primary) BURGUNDY else SURFACE, if (primary) RED else LINE, 14)
-        minHeight = 48
-        setPadding(12, 7, 12, 7)
+        minHeight = dp(50)
+        setPadding(dp(10), dp(7), dp(10), dp(7))
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
@@ -387,7 +395,7 @@ class MainActivity : Activity() {
         setHintTextColor(MUTED)
         setTextColor(PALE)
         background = shape(SURFACE, LINE, 10)
-        setPadding(14, 9, 14, 9)
+        setPadding(dp(14), dp(9), dp(14), dp(9))
         inputType = android.text.InputType.TYPE_CLASS_NUMBER or
             android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
             android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
