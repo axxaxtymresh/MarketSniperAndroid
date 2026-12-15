@@ -289,7 +289,8 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
             return
         }
-        if (!captureStatus.text.toString().contains("OCR ЗАПУЩЕН")) {
+        val captureRunning = getSharedPreferences("market_runtime", Context.MODE_PRIVATE).getBoolean("capture_running", false)
+        if (!captureRunning) {
             Toast.makeText(this, "Сначала запусти сканирование экрана", Toast.LENGTH_LONG).show()
             return
         }
@@ -317,8 +318,11 @@ class MainActivity : Activity() {
     }
 
     private fun sendCalibratedTap(x: Float, y: Float, label: String) {
-        val width = resources.displayMetrics.widthPixels
-        val height = resources.displayMetrics.heightPixels
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        (getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
+        val width = metrics.widthPixels
+        val height = metrics.heightPixels
         if (x < 0f || y < 0f || x >= width || y >= height) {
             Toast.makeText(this, "Координаты вне экрана", Toast.LENGTH_LONG).show()
             return
