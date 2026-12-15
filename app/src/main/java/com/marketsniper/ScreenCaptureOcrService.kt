@@ -240,7 +240,7 @@ class ScreenCaptureOcrService : Service() {
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        brand.addView(panelText("✦ MARKET SNIPER", 13f, Color.rgb(255, 75, 111), true))
+        brand.addView(panelText("MARKET SNIPER", 13f, Color.rgb(255, 75, 111), true))
         brand.addView(panelText("STANDOFF 2  •  MARKET SNIPER", 8f, Color.rgb(203, 151, 166)))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
@@ -306,7 +306,7 @@ class ScreenCaptureOcrService : Service() {
             }
         }
         val automationNotice = panelText("Автоввод сработает только при однозначно найденном поле и кнопке. Не включай, если открыт не рынок.", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
-        val footer = panelText("OCR SCANNER     ◆     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
+        val footer = panelText("OCR SCANNER     •     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.06f
         }
