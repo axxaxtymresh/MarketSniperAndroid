@@ -81,6 +81,14 @@ class ScreenCaptureOcrService : Service() {
     private var collapsed = false
     private var calibrationOverlay: View? = null
     private val calibrationHandler = Handler(Looper.getMainLooper())
+    private var accessibilityStatusRegistered = false
+    private val accessibilityStatusReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != MarketSniperAccessibilityService.ACTION_TREE_STATUS) return
+            val message = intent.getStringExtra(MarketSniperAccessibilityService.EXTRA_TREE_STATUS).orEmpty()
+            overlayCalibrationStatus?.post { overlayCalibrationStatus?.text = message }
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CALIBRATE_TOUCH) {
@@ -131,6 +139,12 @@ class ScreenCaptureOcrService : Service() {
     private fun startCapture(resultCode: Int, data: Intent) {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         getSharedPreferences("market_runtime", MODE_PRIVATE).edit().putBoolean("capture_running", true).apply()
+        if (!accessibilityStatusRegistered) {
+            val filter = android.content.IntentFilter(MarketSniperAccessibilityService.ACTION_TREE_STATUS)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(accessibilityStatusReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else registerReceiver(accessibilityStatusReceiver, filter)
+            accessibilityStatusRegistered = true
+        }
         createOverlay()
 
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -268,15 +282,10 @@ class ScreenCaptureOcrService : Service() {
             setPadding(0, dp(5), 0, 0)
         }
         statusBox.addView(overlayStatus)
-        val calibrationTitle = panelText("НАСТРОЙКА ТОЧЕК ПРЯМО ЗДЕСЬ", 9f, Color.rgb(255, 190, 205), true)
-        val calibrationHint = panelText("Открой рынок и отметь центр нужного элемента. Через 4 секунды появится слой отметки.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
-        val calibrationButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun calibrationButton(label: String, key: String) = panelButton(label, Color.rgb(91, 13, 39), Color.rgb(181, 39, 78)) { requestPanelCalibration(key) }
-        calibrationButtons.addView(calibrationButton("1 · ОТМЕТИТЬ ПОЛЕ ЦЕНЫ", "price_field"), LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(5) })
-        calibrationButtons.addView(calibrationButton("2 · ОТМЕТИТЬ ВЫСТАВЛЕНИЕ", "place_bid"), LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(5) })
-        calibrationButtons.addView(calibrationButton("3 · ОТМЕТИТЬ ОТМЕНУ", "cancel_bid"), LinearLayout.LayoutParams(-1, dp(38)))
-        overlayCalibrationStatus = panelText("", 9f, Color.rgb(255, 222, 231)).apply { setPadding(0, dp(7), 0, 0); maxLines = 4 }
-        val automationNotice = panelText("АВТОНАЖАТИЕ НЕ ПОДКЛЮЧЕНО · НАСТРОЙКА ТОЧЕК", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
+        val calibrationTitle = panelText("УПРАВЛЕНИЕ БЕЗ КООРДИНАТ", 9f, Color.rgb(255, 190, 205), true)
+        val calibrationHint = panelText("Проверяем дерево элементов Android и ищем настоящее поле цены и кнопки рынка.", 9f, Color.rgb(220, 180, 192)).apply { setPadding(0, dp(4), 0, dp(7)) }
+        overlayCalibrationStatus = panelText("Ожидаю данные специальных возможностей…", 9f, Color.rgb(255, 222, 231)).apply { setPadding(0, dp(7), 0, 0); maxLines = 7 }
+        val automationNotice = panelText("Если Standoff 2 не отдаёт элементы Android, нажатия без координат технически недоступны.", 8f, Color.rgb(255, 190, 115), true).apply { setPadding(0, dp(7), 0, 0) }
         val footer = panelText("OCR SCANNER     ◆     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.06f
@@ -356,10 +365,8 @@ class ScreenCaptureOcrService : Service() {
             addView(statusBox)
             addView(calibrationTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
             addView(calibrationHint)
-            addView(calibrationButtons)
             addView(overlayCalibrationStatus)
             addView(automationNotice)
-            refreshPanelCalibrationStatus()
             addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(9)
             })
@@ -656,6 +663,10 @@ class ScreenCaptureOcrService : Service() {
 
     override fun onDestroy() {
         calibrationHandler.removeCallbacksAndMessages(null)
+        if (accessibilityStatusRegistered) {
+            try { unregisterReceiver(accessibilityStatusReceiver) } catch (_: Exception) { }
+            accessibilityStatusRegistered = false
+        }
         getSharedPreferences("market_runtime", MODE_PRIVATE).edit().putBoolean("capture_running", false).apply()
         try {
             calibrationOverlay?.let { windowManager.removeView(it) }
