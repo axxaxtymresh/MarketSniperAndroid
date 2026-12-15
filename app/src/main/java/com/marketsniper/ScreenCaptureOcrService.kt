@@ -560,7 +560,7 @@ class ScreenCaptureOcrService : Service() {
                         if (getSharedPreferences("market_runtime", MODE_PRIVATE).getBoolean("auto_enabled", false)) {
                             sendBroadcast(Intent(MarketSniperAccessibilityService.ACTION_SNIPE_CANDIDATE)
                                 .setPackage(packageName)
-                                .putExtra(MarketSniperAccessibilityService.EXTRA_BID_CENTS, candidate))
+                                .putExtra(MarketSniperAccessibilityService.EXTRA_BID_CENTS, candidate ?: 0L))
                         }
                         updateStatus(message)
                     } else if (signalKey == null) {
