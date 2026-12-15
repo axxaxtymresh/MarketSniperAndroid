@@ -218,7 +218,7 @@ class MainActivity : Activity() {
 
     private fun LinearLayout.addCalibrationPoint(label: String, key: String) {
         val prefs = getSharedPreferences("market_calibration", Context.MODE_PRIVATE)
-        val pair = LinearLayout(this).apply {
+        val pair = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = shape(CARD, LINE, 12)
@@ -254,6 +254,24 @@ class MainActivity : Activity() {
         addView(pair, params(bottom = dp(7)))
     }
 
+    private fun requestCoordinateCapture(key: String, label: String) {
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Разреши отображение поверх других окон", Toast.LENGTH_LONG).show()
+            waitingForOverlayPermission = true
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+            return
+        }
+        if (!captureStatus.text.toString().contains("OCR ЗАПУЩЕН")) {
+            Toast.makeText(this, "Сначала запусти сканирование экрана", Toast.LENGTH_LONG).show()
+            return
+        }
+        val serviceIntent = Intent(this, ScreenCaptureOcrService::class.java).apply {
+            action = ScreenCaptureOcrService.ACTION_CALIBRATE_TOUCH
+            putExtra(ScreenCaptureOcrService.EXTRA_CALIBRATION_KEY, key)
+        }
+        startService(serviceIntent)
+        captureStatus.text = "●  ОЖИДАЮ КАСАНИЕ: " + label
+    }
     private fun saveCalibration() {
         val editor = getSharedPreferences("market_calibration", Context.MODE_PRIVATE).edit()
         for ((key, fields) in calibrationInputs) {
