@@ -431,10 +431,15 @@ class ScreenCaptureOcrService : Service() {
             recognizer.process(InputImage.fromBitmap(ocrBitmap, 0))
                 .addOnSuccessListener { result ->
                     val allText = result.text
-                    val lines = result.textBlocks.flatMap { it.lines }
-                        .sortedWith(compareBy({ it.boundingBox?.top ?: Int.MAX_VALUE }, { it.boundingBox?.left ?: Int.MAX_VALUE }))
-                        .map { it.text }
-                    val observations = MarketSniperOcrParser.parseLines(lines)
+                    val positionedLines = result.textBlocks.flatMap { it.lines }
+                        .mapNotNull { line ->
+                            val bounds = line.boundingBox ?: return@mapNotNull null
+                            MarketSniperOcrParser.PositionedLine(
+                                line.text, bounds.left, bounds.top, bounds.right, bounds.bottom
+                            )
+                        }
+                        .sortedWith(compareBy({ it.top }, { it.left }))
+                    val observations = MarketSniperOcrParser.parsePositionedLines(positionedLines)
                     val buy = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.BUY_REQUEST }
                     val sell = observations.firstOrNull { it.role == MarketSniperOcrParser.Role.SELL_LOT }
                     val buyCents = buy?.cents
