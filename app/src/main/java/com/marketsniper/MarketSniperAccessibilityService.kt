@@ -34,20 +34,28 @@ class MarketSniperAccessibilityService : AccessibilityService() {
 
     private val candidateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != ACTION_SNIPE_CANDIDATE) return
-            val price = intent.getLongExtra(EXTRA_BID_CENTS, 0L)
-            if (price > 0L) submitCandidate(price)
+            when (intent?.action) {
+                ACTION_SCAN -> scanActiveWindow()
+                ACTION_SNIPE_CANDIDATE -> {
+                    val price = intent.getLongExtra(EXTRA_BID_CENTS, 0L)
+                    if (price > 0L) submitCandidate(price)
+                }
+            }
         }
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         if (!receiverRegistered) {
-            val filter = IntentFilter(ACTION_SNIPE_CANDIDATE)
+            val filter = IntentFilter().apply {
+                addAction(ACTION_SNIPE_CANDIDATE)
+                addAction(ACTION_SCAN)
+            }
             if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(candidateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
             else registerReceiver(candidateReceiver, filter)
             receiverRegistered = true
         }
+        publish("Служба Market Sniper подключена. Открой рынок Standoff 2 для проверки.")
         scanActiveWindow()
     }
 
