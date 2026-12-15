@@ -152,65 +152,120 @@ class ScreenCaptureOcrService : Service() {
 
     private fun createOverlay() {
         val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        fun panelText(value: String, size: Float, color: Int, bold: Boolean = false) =
+            TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(color)
+                if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+        fun panelButton(label: String, fill: Int, stroke: Int, action: () -> Unit) =
+            Button(this).apply {
+                text = label
+                textSize = 10f
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply {
+                    setColor(fill)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), stroke)
+                }
+                minHeight = dp(38)
+                setPadding(dp(10), 0, dp(10), 0)
+                setOnClickListener { action() }
+            }
+
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(30, 7, 15))
-                cornerRadius = 14 * density
-                setStroke((1 * density).toInt(), Color.rgb(210, 28, 62))
+            setPadding(dp(13), dp(11), dp(13), dp(11))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(65, 8, 27), Color.rgb(19, 7, 13))
+            ).apply {
+                cornerRadius = dp(17).toFloat()
+                setStroke(dp(1), Color.rgb(190, 25, 65))
             }
+            elevation = dp(12).toFloat()
         }
+
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val title = TextView(this).apply {
-            text = "MARKET SNIPER"
-            setTextColor(Color.rgb(245, 45, 80))
-            textSize = 14f
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            letterSpacing = 0.08f
-            setPadding(0, 0, (12 * density).toInt(), 0)
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        val collapseButton = Button(this).apply {
-            text = "—"
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { setColor(Color.rgb(95, 12, 35)); cornerRadius = 8 * density }
-            setOnClickListener { toggleCollapsed() }
-        }
-        val stopButton = Button(this).apply {
-            text = "STOP"
-            textSize = 11f
-            setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { setColor(Color.rgb(174, 13, 48)); cornerRadius = 8 * density }
-            setOnClickListener { stopSelf() }
-        }
-        header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(collapseButton)
-        header.addView(stopButton)
+        brand.addView(panelText("✦ MARKET SNIPER", 13f, Color.rgb(255, 75, 111), true))
+        brand.addView(panelText("STANDOFF 2  •  PRICE ASSISTANT", 8f, Color.rgb(203, 151, 166)))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
-        overlayStatus = TextView(this).apply {
-            text = "Подключение OCR…"
-            setTextColor(Color.rgb(255, 220, 228))
-            textSize = 12f
-            maxLines = 3
-            setPadding(0, (6 * density).toInt(), 0, 0)
+        val live = panelText("● LIVE", 9f, Color.rgb(255, 190, 205), true).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(104, 13, 43))
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(213, 43, 82))
+            }
+            setPadding(dp(9), dp(6), dp(9), dp(6))
         }
+        header.addView(live)
+        val collapseButton = panelButton("−", Color.rgb(75, 13, 33), Color.rgb(130, 37, 61)) {
+            toggleCollapsed()
+        }.apply { minWidth = dp(38) }
+        header.addView(collapseButton, LinearLayout.LayoutParams(dp(42), dp(38)).apply {
+            leftMargin = dp(7)
+        })
+        val stopButton = panelButton("STOP", Color.rgb(174, 13, 48), Color.rgb(239, 58, 91)) {
+            stopSelf()
+        }
+        header.addView(stopButton, LinearLayout.LayoutParams(dp(62), dp(38)).apply {
+            leftMargin = dp(6)
+        })
+
+        val separator = View(this).apply {
+            setBackgroundColor(Color.rgb(112, 37, 58))
+        }
+        val statusBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), dp(9), dp(11), dp(9))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(34, 10, 19))
+                cornerRadius = dp(11).toFloat()
+                setStroke(dp(1), Color.rgb(91, 32, 52))
+            }
+        }
+        statusBox.addView(panelText("РАСПОЗНАВАНИЕ ЭКРАНА", 8f, Color.rgb(220, 135, 157), true))
+        overlayStatus = panelText("Подключение OCR…", 12f, Color.rgb(255, 232, 238), true).apply {
+            maxLines = 3
+            setPadding(0, dp(5), 0, 0)
+        }
+        statusBox.addView(overlayStatus)
+        val footer = panelText("OCR SCANNER     ◆     MARKET MONITOR", 8f, Color.rgb(193, 128, 148), true).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = 0.06f
+        }
+
         panel.addView(header)
-        panel.addView(overlayStatus)
+        panel.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(10)
+            bottomMargin = dp(9)
+        })
+        panel.addView(statusBox)
+        panel.addView(footer, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(9)
+        })
 
         val params = WindowManager.LayoutParams(
-            (300 * density).toInt(),
+            dp(330),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = (12 * density).toInt()
-            y = (100 * density).toInt()
+            x = dp(12)
+            y = dp(100)
         }
 
         header.setOnTouchListener(object : View.OnTouchListener {
