@@ -43,15 +43,25 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Keep Android's status bar (time, signal and battery) visible.
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.statusBarColor = BG
+        window.navigationBarColor = BG
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
+            fitsSystemWindows = true
         }
         page.addView(topBar())
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 20, 20, 32)
+            setPadding(18, 12, 18, 24)
         }
 
         content.addView(eyebrow("MARKETPLACE AUTOMATION"))
@@ -162,8 +172,8 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setPadding(15, 8, 15, 8)
         background = shape(SURFACE, LINE, 14)
-        addView(styledButton("НАСТРОИТЬ СЛУЖБУ АВТОНАЖАТИЙ", false).apply {
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        addView(styledButton("ОТКРЫТЬ НАСТРОЙКИ АВТОНАЖАТИЙ", false).apply {
+            setOnClickListener { openAccessibilitySettings() }
         })
         addView(styledButton("ОСТАНОВИТЬ OCR И ПАНЕЛЬ", false).apply {
             setOnClickListener {
@@ -250,6 +260,16 @@ class MainActivity : Activity() {
                 addView(text(tab.second, 8f, if (index == 0) PALE else MUTED, true).apply {
                     setPadding(0, 3, 0, 0)
                 })
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    when (index) {
+                        0 -> { /* Already on the home screen. */ }
+                        1 -> beginCaptureSetup()
+                        2 -> openAccessibilitySettings()
+                        3 -> openAppSettings()
+                    }
+                }
             }
             addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
@@ -303,6 +323,15 @@ class MainActivity : Activity() {
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(0, top, 0, bottom)
         }
+
+    private fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    private fun openAppSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        startActivity(intent)
+    }
 
     private fun beginCaptureSetup() {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
