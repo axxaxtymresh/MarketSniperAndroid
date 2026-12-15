@@ -24,10 +24,12 @@ import android.os.IBinder
 import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Gravity
+import android.view.ViewGroup
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.mlkit.vision.common.InputImage
@@ -42,6 +44,11 @@ class ScreenCaptureOcrService : Service() {
         const val EXTRA_RESULT_DATA = "projection_result_data"
         const val ACTION_STATUS = "com.marketsniper.OCR_STATUS"
         const val EXTRA_STATUS_TEXT = "status_text"
+        const val ACTION_CALIBRATE_TOUCH = "com.marketsniper.CALIBRATE_TOUCH"
+        const val ACTION_CALIBRATION_RESULT = "com.marketsniper.CALIBRATION_RESULT"
+        const val EXTRA_CALIBRATION_KEY = "calibration_key"
+        const val EXTRA_CALIBRATION_X = "calibration_x"
+        const val EXTRA_CALIBRATION_Y = "calibration_y"
 
         private const val CHANNEL_ID = "marketsniper_capture"
         private const val NOTIFICATION_ID = 4102
@@ -70,8 +77,18 @@ class ScreenCaptureOcrService : Service() {
     private var overlayStatus: TextView? = null
     private var overlayDetails: View? = null
     private var collapsed = false
+    private var calibrationOverlay: View? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_CALIBRATE_TOUCH) {
+            val key = intent.getStringExtra(EXTRA_CALIBRATION_KEY).orEmpty()
+            if (!::windowManager.isInitialized || key !in setOf("price_field", "place_bid", "cancel_bid")) {
+                sendCalibrationStatus("Сначала запусти сканирование экрана")
+            } else {
+                showCalibrationCapture(key)
+            }
+            return START_NOT_STICKY
+        }
         createNotificationChannel()
         startAsForeground()
 
@@ -509,6 +526,68 @@ class ScreenCaptureOcrService : Service() {
         }
     }
 
+    private fun sendCalibrationStatus(message: String) {
+        sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS_TEXT, message))
+    }
+
+    private fun showCalibrationCapture(key: String) {
+        calibrationOverlay?.let { old -> try { windowManager.removeView(old) } catch (_: Exception) { } }
+        val title = when (key) {
+            "price_field" -> "ОТМЕТЬ ПОЛЕ ЦЕНЫ"
+            "place_bid" -> "ОТМЕТЬ КНОПКУ ВЫСТАВЛЕНИЯ"
+            else -> "ОТМЕТЬ КНОПКУ ОТМЕНЫ"
+        }
+        val density = resources.displayMetrics.density
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(Color.argb(24, 0, 0, 0))
+            isClickable = true
+            val hint = TextView(this@ScreenCaptureOcrService).apply {
+                text = title + "\nКоснись элемента один раз. Игра не получит это касание."
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(85, 10, 34))
+                    cornerRadius = 18 * density
+                    setStroke((2 * density).toInt(), Color.rgb(224, 35, 75))
+                }
+            }
+            addView(hint, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
+                leftMargin = (18 * density).toInt()
+                rightMargin = (18 * density).toInt()
+                topMargin = (64 * density).toInt()
+            })
+        }
+        overlay.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                val x = event.rawX.toInt()
+                val y = event.rawY.toInt()
+                try { windowManager.removeView(overlay) } catch (_: Exception) { }
+                calibrationOverlay = null
+                sendBroadcast(Intent(ACTION_CALIBRATION_RESULT).setPackage(packageName).apply {
+                    putExtra(EXTRA_CALIBRATION_KEY, key)
+                    putExtra(EXTRA_CALIBRATION_X, x)
+                    putExtra(EXTRA_CALIBRATION_Y, y)
+                })
+                sendCalibrationStatus("Точка записана: $x, $y")
+            }
+            true
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        try {
+            windowManager.addView(overlay, params)
+            calibrationOverlay = overlay
+            sendCalibrationStatus("Коснись нужного элемента на экране")
+        } catch (error: Exception) {
+            sendCalibrationStatus("Ошибка калибровки: ${error.message ?: "unknown"}")
+        }
+    }
     private fun updateStatus(message: String) {
         overlayStatus?.post { overlayStatus?.text = message }
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(message))
@@ -534,6 +613,10 @@ class ScreenCaptureOcrService : Service() {
     }
 
     override fun onDestroy() {
+        try {
+            calibrationOverlay?.let { windowManager.removeView(it) }
+        } catch (_: Exception) { }
+        calibrationOverlay = null
         try {
             overlayRoot?.let { windowManager.removeView(it) }
         } catch (_: Exception) { }
