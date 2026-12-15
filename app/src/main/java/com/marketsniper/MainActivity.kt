@@ -234,17 +234,19 @@ class MainActivity : Activity() {
         )
         items.forEachIndexed { index, item ->
             val tile = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(9), dp(13), dp(6), dp(13))
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(11), dp(6), dp(11))
                 background = shape(CARD, LINE, 17)
-                addView(text(item.first, 19f, RED, true), LinearLayout.LayoutParams(
-                    dp(23), ViewGroup.LayoutParams.WRAP_CONTENT
-                ))
+                addView(text(item.first, 20f, RED, true).apply {
+                    gravity = Gravity.CENTER
+                })
                 addView(text(item.second.replace("\n", " "), 8f, PALE, true).apply {
+                    gravity = Gravity.CENTER
                     maxLines = 1
                     isSingleLine = true
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    setPadding(0, dp(5), 0, 0)
+                })
             }
             addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 if (index > 0) leftMargin = 8
@@ -260,14 +262,17 @@ class MainActivity : Activity() {
         val tabs = listOf("⌂" to "ГЛАВНАЯ", "◎" to "СКАНЕР", "⌖" to "АВТО", "⚙" to "НАСТРОЙКИ")
         tabs.forEachIndexed { index, tab ->
             val item = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(2), dp(7), dp(2), dp(7))
-                addView(text(tab.first, 17f, if (index == 0) RED else MUTED, true))
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                addView(text(tab.first, 19f, if (index == 0) RED else MUTED, true).apply {
+                    gravity = Gravity.CENTER
+                })
                 addView(text(tab.second, 7f, if (index == 0) PALE else MUTED, true).apply {
+                    gravity = Gravity.CENTER
                     maxLines = 1
                     isSingleLine = true
-                    setPadding(dp(3), 0, 0, 0)
+                    setPadding(0, dp(3), 0, 0)
                 })
                 isClickable = true
                 isFocusable = true
